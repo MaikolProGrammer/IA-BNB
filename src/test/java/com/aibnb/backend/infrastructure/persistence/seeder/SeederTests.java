@@ -22,7 +22,7 @@ class SeederTests {
 
     @Test
     void cargaMaestrasYDatosDePrueba() {
-        assertThat(rolRepository.count()).isEqualTo(2);
+        assertThat(rolRepository.count()).isEqualTo(1);
         assertThat(departamentoRepository.count()).isEqualTo(33);
         assertThat(municipioRepository.findByCodigoDane("11001")).isPresent();
 

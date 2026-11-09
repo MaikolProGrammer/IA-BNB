@@ -68,24 +68,24 @@ public class DatabaseSeeder implements CommandLineRunner {
     public void run(String... args) {
         if (cuentaUsuarioRepository.count() > 0) return;
 
-        // Credenciales de prueba
-        Arrendador admin = crearArrendador(
-                "admin@system.com", "Admin2026", "ADMINISTRADOR", "System", "Administrator", "1000000001");
-        Arrendador usuario = crearArrendador(
+        // Credenciales de prueba (el MVP solo tiene el rol ARRENDADOR)
+        Arrendador arrendadorUno = crearArrendador(
+                "admin@system.com", "Admin2026", "ARRENDADOR", "System", "Administrator", "1000000001");
+        Arrendador arrendadorDos = crearArrendador(
                 "user@system.com", "User2026", "ARRENDADOR", "Standard", "User", "1000000002");
 
         // Inmuebles y publicaciones de prueba (ambos en Bogotá D.C.)
-        crearInmuebleConPublicacion(usuario, "CABANA", "Bogotá, Colombia", 4, 2, 2, 1,
+        crearInmuebleConPublicacion(arrendadorDos, "CABANA", "Bogotá, Colombia", 4, 2, 2, 1,
                 new BigDecimal("4.6097"), new BigDecimal("-74.0817"),
                 "Cabaña Campestre en la Montaña",
                 "Hermosa cabaña con vista panorámica y chimenea.",
-                new BigDecimal("120.00"), "CHIMENEA", "VISTA_PANORAMICA");
+                new BigDecimal("120000.00"), "CHIMENEA", "VISTA_PANORAMICA");
 
-        crearInmuebleConPublicacion(admin, "APARTAMENTO", "Bogotá, Colombia", 2, 1, 1, 1,
+        crearInmuebleConPublicacion(arrendadorUno, "APARTAMENTO", "Bogotá, Colombia", 2, 1, 1, 1,
                 new BigDecimal("4.7110"), new BigDecimal("-74.0721"),
                 "Apartamento Moderno Zona Norte",
                 "Estudio equipado cerca a centros comerciales.",
-                new BigDecimal("85.50"), "COCINA", "WIFI");
+                new BigDecimal("85500.00"), "COCINA", "WIFI");
     }
 
     private Arrendador crearArrendador(String correo, String contrasena, String rol,
@@ -133,7 +133,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         publicacion.setTitulo(titulo);
         publicacion.setDescripcion(descripcion);
         publicacion.setPrecioPorNoche(precioPorNoche);
-        publicacion.setMoneda("USD");
+        publicacion.setMoneda("COP");
         publicacion.setEstado(EstadoPublicacion.PUBLICADA);
         publicacion.setPublicadaEn(Instant.now());
         publicacionRepository.save(publicacion);

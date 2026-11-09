@@ -67,7 +67,6 @@ public class MaestrasSeeder implements CommandLineRunner {
     private void sembrarRoles() {
         if (rolRepository.count() > 0) return;
         crearRol("ARRENDADOR", "Persona que publica y gestiona sus inmuebles");
-        crearRol("ADMINISTRADOR", "Administra la plataforma");
     }
 
     private void crearRol(String nombre, String descripcion) {

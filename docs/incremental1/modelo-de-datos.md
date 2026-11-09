@@ -38,7 +38,7 @@ erDiagram
 
     ROL {
         bigint id PK
-        varchar nombre UK "ARRENDADOR, ADMINISTRADOR, ..."
+        varchar nombre UK "ARRENDADOR, ..."
         varchar descripcion
     }
 
@@ -167,10 +167,10 @@ erDiagram
 
 | Decisión | Razón |
 |---|---|
-| `cuenta_usuario` separada de `arrendador` | La cuenta solo gestiona autenticación (correo, hash, rol, estado). `arrendador` guarda los datos propios. Relación 1:0..1 (`arrendador.cuenta_usuario_id` UNIQUE) permite que a futuro existan otros tipos de usuario (administrador, huésped) con su propia tabla de perfil. |
+| `cuenta_usuario` separada de `arrendador` | La cuenta solo gestiona autenticación (correo, hash, rol, estado). `arrendador` guarda los datos propios. Relación 1:0..1 (`arrendador.cuenta_usuario_id` UNIQUE) permite que a futuro existan otros tipos de usuario (por ejemplo, huésped) con su propia tabla de perfil. |
 | `publicacion` separada de `inmueble` | `inmueble` describe el bien físico (ubicación, capacidad). `publicacion` es el anuncio comercial (título, precio, estado). Un inmueble puede tener varias publicaciones en el tiempo sin duplicar sus datos físicos. |
 | `departamento` → `municipio` | Organización territorial de Colombia con códigos DANE. `inmueble` solo referencia `municipio_id`; el departamento se deriva. Tablas maestras sin timestamps. |
 | `contacto_arrendador` + `tipo_contacto` | Un arrendador puede tener N medios de contacto de tipos distintos; nuevos tipos no requieren cambios de esquema. |
 | `inmueble_comodidad` | Tabla puente N:M con PK compuesta. |
-| Moneda en `publicacion` | `COP` por defecto; se deja el campo por si se amplía. |
+| Moneda en `publicacion` | Todos los precios son en `COP` en el MVP; el campo `moneda` se deja por si se amplía. |
 | Sin tabla de visitantes | Los visitantes no se autentican ni se persisten (ver [casos de uso](casos-de-uso.md)). |
