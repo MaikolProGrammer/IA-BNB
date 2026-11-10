@@ -7,6 +7,7 @@ Se versiona por incrementos: cada carpeta contiene el diseño tal como quedó al
 | Incremento | Alcance |
 |---|---|
 | [incremental1](incremental1/) | Modelo de datos, casos de uso y secuencias de: inicio de sesión, CRUD de inmuebles del arrendador y exploración/contacto del visitante |
+| **Checkpoint 2** | Implementación de Servicios de Aplicación (`InmuebleService`, `PublicacionService`), Mappers manuales y Suite de Pruebas de Integración con H2 |
 
 ## incremental1
 
@@ -15,3 +16,5 @@ Se versiona por incrementos: cada carpeta contiene el diseño tal como quedó al
 | [modelo-de-datos.md](incremental1/modelo-de-datos.md) | Diagrama entidad-relación y decisiones de modelado |
 | [casos-de-uso.md](incremental1/casos-de-uso.md) | Diagrama de casos de uso y especificación resumida |
 | [diagramas-de-secuencia.md](incremental1/diagramas-de-secuencia.md) | Secuencias: inicio de sesión, CRUD de inmuebles, exploración/contacto del visitante |
+
+
