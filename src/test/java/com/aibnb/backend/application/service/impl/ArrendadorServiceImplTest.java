@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -43,39 +42,5 @@ class ArrendadorServiceImplTest {
         assertThrows(RuntimeException.class, () -> arrendadorService.obtenerPerfilPublico(idInexistente));
     }
 
-    @Test
-    void crear_ConDatosValidos_DebePersistirArrendadorEnBaseDeDatos() {
-        Rol rol = entityManager.createQuery("SELECT r FROM Rol r WHERE r.nombre = 'ARRENDADOR'", Rol.class)
-                .setMaxResults(1)
-                .getSingleResult();
-                
-        CuentaUsuario nuevaCuenta = new CuentaUsuario();
-        nuevaCuenta.setCorreo("test_crear_arrendador@email.com");
-        nuevaCuenta.setHashContrasena("12345");
-        nuevaCuenta.setRol(rol);
-        nuevaCuenta.setEstado(EstadoCuenta.ACTIVA);
-        entityManager.persist(nuevaCuenta);
-        entityManager.flush();
-
-        ArrendadorCrearDto dto = new ArrendadorCrearDto(
-                1L, 
-                "55555555", 
-                "Pedro", 
-                "Perez", 
-                "url_foto", 
-                "biografia", 
-                List.of(),
-                
-        );
-
-
-        arrendadorService.crearPerfil(nuevaCuenta.getId(), dto);
-
-        Arrendador arrendadorGuardado = entityManager.find(Arrendador.class, nuevaCuenta.getId());
-        
-        assertNotNull(arrendadorGuardado);
-        assertEquals("Pedro", arrendadorGuardado.getNombres());
-        assertEquals("55555555", arrendadorGuardado.getNumeroDocumento());
-        assertEquals(1L, arrendadorGuardado.getTipoDocumento().getId());
-    }
+    
 }

@@ -36,7 +36,7 @@ public class PublicacionServiceImpl implements PublicacionService {
     @Override
     @Transactional
     public PublicacionRespuestaDto crear(Long cuentaUsuarioId, PublicacionCrearDto dto) {
-    
+
         Inmueble inmueble = inmuebleRepository.findById(dto.inmuebleId())
                 .orElseThrow(() -> new RuntimeException("Inmueble no encontrado"));
 
@@ -64,7 +64,6 @@ public class PublicacionServiceImpl implements PublicacionService {
     public PublicacionRespuestaDto actualizar(Long cuentaUsuarioId, Long publicacionId, PublicacionActualizarDto dto) {
         Publicacion publicacion = obtenerPublicacionValidada(cuentaUsuarioId, publicacionId);
 
-        // Uso de EstadoPublicacion.PUBLICADA según el nuevo Enum
         if (dto.estado() == EstadoPublicacion.PUBLICADA && publicacion.getEstado() != EstadoPublicacion.PUBLICADA) {
             if (publicacion.getPublicadaEn() == null) {
                 publicacion.setPublicadaEn(Instant.now());
@@ -87,7 +86,7 @@ public class PublicacionServiceImpl implements PublicacionService {
     @Override
     @Transactional(readOnly = true)
     public Page<PublicacionRespuestaDto> listarPorArrendador(Long cuentaUsuarioId, Pageable pageable) {
-        // Filtramos en memoria
+
         List<PublicacionRespuestaDto> lista = publicacionRepository.findAll().stream()
                 .filter(p -> p.getInmueble().getArrendador().getId().equals(cuentaUsuarioId))
                 .filter(p -> p.getEliminadoEn() == null)
@@ -110,10 +109,10 @@ public class PublicacionServiceImpl implements PublicacionService {
     @Override
     @Transactional(readOnly = true)
     public Page<PublicacionResumenDto> buscar(PublicacionFiltroDto filtro, Pageable pageable) {
-        // Filtrado por precio en memoria simulando consulta dinámica
+
         List<PublicacionResumenDto> listaFiltrada = publicacionRepository.findAll().stream()
                 .filter(p -> p.getEliminadoEn() == null)
-                .filter(p -> p.getEstado() == EstadoPublicacion.PUBLICADA) // Solo las publicadas
+                .filter(p -> p.getEstado() == EstadoPublicacion.PUBLICADA)
                 .filter(p -> filtro == null || filtro.precioMin() == null
                         || p.getPrecioPorNoche().compareTo(filtro.precioMin()) >= 0)
                 .filter(p -> filtro == null || filtro.precioMax() == null
@@ -145,7 +144,6 @@ public class PublicacionServiceImpl implements PublicacionService {
         Publicacion publicacion = publicacionRepository.findById(publicacionId)
                 .orElseThrow(() -> new RuntimeException("Publicación no encontrada"));
 
-        // Validar en código que pertenezca al usuario y no esté eliminada
         if (!publicacion.getInmueble().getArrendador().getId().equals(cuentaUsuarioId)
                 || publicacion.getEliminadoEn() != null) {
             throw new RuntimeException("Publicación no encontrada o no autorizada");

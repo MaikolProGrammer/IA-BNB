@@ -55,11 +55,11 @@ public class ArrendadorServiceImpl implements ArrendadorService {
 
     @Override
     public ArrendadorRespuestaDto actualizarPerfil(Long id, ArrendadorActualizarDto dto) {
-        // 1. Buscar
+    
         Arrendador arrendador = arrendadorRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Arrendador no encontrado"));
 
-        // 2. Modificar con los datos que ENTRAN (ActualizarDto)
+        
         arrendador.setNombres(dto.nombres());
         arrendador.setApellidos(dto.apellidos());
         arrendador.setNumeroDocumento(dto.numeroDocumento());

@@ -210,7 +210,7 @@ public class InmuebleServiceImpl implements InmuebleService {
     }
 
     private List<InmuebleComodidad> procesarComodidades(Set<Long> comodidadIds, Inmueble inmueble) {
-        // Optimización: Una sola consulta en lugar de N consultas dentro de un bucle
+        
         List<Comodidad> comodidades = comodidadRepository.findAllById(comodidadIds);
         
         if (comodidades.size() != comodidadIds.size()) {
