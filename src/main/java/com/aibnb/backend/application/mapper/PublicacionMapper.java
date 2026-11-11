@@ -7,7 +7,6 @@ import com.aibnb.backend.application.dto.catalogo.DepartamentoDto;
 import com.aibnb.backend.application.dto.catalogo.MunicipioDto;
 import com.aibnb.backend.application.dto.inmueble.InmuebleRespuestaDto;
 import com.aibnb.backend.application.dto.publicacion.*;
-import com.aibnb.backend.infrastructure.persistence.entity.EstadoPublicacion;
 import com.aibnb.backend.infrastructure.persistence.entity.ImagenInmueble;
 import com.aibnb.backend.infrastructure.persistence.entity.Publicacion;
 import org.springframework.stereotype.Component;
