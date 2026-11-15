@@ -24,6 +24,9 @@ public class AuthServiceImpl implements AuthService {
     private final AuthMapper authMapper;
     private final ArrendadorService arrendadorService;
     private final RolRepository rolRepository;
+    private final org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder passwordEncoder =
+        new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
+
 
     public AuthServiceImpl(
             CuentaUsuarioRepository cuentaUsuarioRepository,
@@ -50,7 +53,7 @@ public class AuthServiceImpl implements AuthService {
         CuentaUsuario cuenta = new CuentaUsuario();
         cuenta.setCorreo(dto.correo());
         // TODO: Reemplazar por PasswordEncoder (BCrypt)
-        cuenta.setHashContrasena(dto.contrasena());
+        cuenta.setHashContrasena(passwordEncoder.encode(dto.contrasena()));
         cuenta.setRol(rolArrendador);
         cuenta.setEstado(EstadoCuenta.ACTIVA);
 
@@ -70,7 +73,11 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new RuntimeException("Credenciales inválidas"));
 
         // TODO: Reemplazar por PasswordEncoder (BCrypt)
-        if (!cuenta.getHashContrasena().equals(dto.contrasena())) {
+        String hashAlmacenado = cuenta.getHashContrasena();
+        boolean coincide = hashAlmacenado != null && (hashAlmacenado.startsWith("$2")
+            ? passwordEncoder.matches(dto.contrasena(), hashAlmacenado)
+            : hashAlmacenado.equals(dto.contrasena()));
+        if (!coincide) {
             throw new RuntimeException("Credenciales inválidas");
         }
 
