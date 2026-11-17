@@ -5,7 +5,7 @@
   const toggleBtn = document.getElementById('togglePasswordBtn');
   const toggleIcon = document.getElementById('passwordToggleIcon');
 
-  // Mostrar / ocultar contraseña
+  // Mostrar / ocultar contrasena
   if (toggleBtn && passwordInput && toggleIcon) {
     toggleBtn.addEventListener('click', function () {
       const show = passwordInput.type === 'password';
@@ -15,8 +15,8 @@
     });
   }
 
-  // Estado de carga: el formulario SÍ se envía al servidor (POST /login).
-  // Solo evitamos doble clic mientras se espera la respuesta.
+  // estado de carga: el formulario SÍ se envia al servidor (POST /login).
+  // solo se evita doble clic mientras se espera la respuesta.
   if (form && submitBtn) {
     const originalContent = submitBtn.innerHTML;
 
@@ -29,7 +29,7 @@
         '<span>Iniciando sesión…</span>';
     });
 
-    // Si el usuario vuelve con "atrás", restaura el botón.
+    // si el usuario vuelve con "atras", restaura el boton.
     window.addEventListener('pageshow', function () {
       submitBtn.disabled = false;
       submitBtn.innerHTML = originalContent;

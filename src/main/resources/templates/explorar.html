@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Explorar alojamientos · AI-BNB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script th:src="@{/js/tailwind-config.js}"></script>
+</head>
+<body class="bg-background font-body-md text-on-surface antialiased">
+
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="w-full pt-20 min-h-screen">
+  <!-- Un solo formulario GET: barra superior + filtros laterales -->
+  <form id="searchForm" th:action="@{/explorar}" method="get">
+
+    <!-- Barra de búsqueda -->
+    <div class="bg-surface-container-lowest border-b border-outline-variant/40">
+      <div class="max-w-7xl mx-auto px-space-lg py-space-md flex flex-col lg:flex-row lg:items-center gap-space-md">
+        <h1 class="font-headline-md text-headline-md text-on-surface shrink-0">Explorar</h1>
+        <div class="flex-1 grid grid-cols-1 md:grid-cols-12 rounded-lg border border-outline-variant/60 bg-surface-container-lowest shadow-sm overflow-hidden">
+          <label class="md:col-span-5 flex items-center gap-space-sm px-space-md py-space-sm md:border-r border-outline-variant/40">
+            <span class="material-symbols-outlined text-secondary" aria-hidden="true">search</span>
+            <span class="sr-only">Buscar por texto</span>
+            <input type="search" name="q" th:value="${filtro.q}" placeholder="Busca por título o descripción"
+                   class="w-full bg-transparent outline-none font-body-md text-body-md"/>
+          </label>
+          <label class="md:col-span-4 flex items-center gap-space-sm px-space-md py-space-sm md:border-r border-outline-variant/40">
+            <span class="material-symbols-outlined text-secondary" aria-hidden="true">location_on</span>
+            <span class="sr-only">Departamento</span>
+            <select id="departamentoId" name="departamentoId" class="w-full bg-transparent outline-none font-body-md text-body-md">
+              <option value="">Todo el país</option>
+              <option th:each="d : ${departamentos}" th:value="${d.id}" th:text="${d.nombre}"
+                      th:selected="${filtro.departamentoId != null and filtro.departamentoId == d.id}">Cundinamarca</option>
+            </select>
+          </label>
+          <label class="md:col-span-3 flex items-center gap-space-sm px-space-md py-space-sm">
+            <span class="material-symbols-outlined text-secondary" aria-hidden="true">group</span>
+            <span class="sr-only">Huéspedes</span>
+            <input type="number" min="1" max="30" name="huespedes" th:value="${filtro.huespedes}" placeholder="Huéspedes"
+                   class="w-full bg-transparent outline-none font-body-md text-body-md"/>
+          </label>
+        </div>
+        <button type="submit"
+                class="px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors shrink-0">
+          Buscar
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-space-lg py-space-lg grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+
+      <!-- Filtros -->
+      <aside class="lg:col-span-3" aria-label="Filtros">
+        <div class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 p-space-lg flex flex-col gap-space-lg lg:sticky lg:top-28">
+          <h2 class="font-headline-sm text-headline-sm">Filtros</h2>
+
+          <fieldset th:if="${!municipios.isEmpty()}" class="flex flex-col gap-space-sm">
+            <legend class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant mb-space-sm">Municipio</legend>
+            <select id="municipioId" name="municipioId"
+                    class="w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container">
+              <option value="">Todos</option>
+              <option th:each="m : ${municipios}" th:value="${m.id}" th:text="${m.nombre}"
+                      th:selected="${filtro.municipioId != null and filtro.municipioId == m.id}">Bogotá</option>
+            </select>
+          </fieldset>
+
+          <fieldset class="flex flex-col gap-space-sm">
+            <legend class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant mb-space-sm">Precio por noche</legend>
+            <div class="grid grid-cols-2 gap-space-sm">
+              <input type="number" min="0" step="1000" name="precioMin" th:value="${filtro.precioMin}" placeholder="Mínimo" aria-label="Precio mínimo"
+                     class="w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container"/>
+              <input type="number" min="0" step="1000" name="precioMax" th:value="${filtro.precioMax}" placeholder="Máximo" aria-label="Precio máximo"
+                     class="w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container"/>
+            </div>
+          </fieldset>
+
+          <fieldset class="flex flex-col gap-space-sm">
+            <legend class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant mb-space-sm">Tipo de inmueble</legend>
+            <label class="flex items-center gap-space-sm cursor-pointer">
+              <input type="radio" name="tipoInmuebleId" value="" th:checked="${filtro.tipoInmuebleId == null}" class="accent-primary-container"/>
+              <span class="font-body-md text-body-md">Todos</span>
+            </label>
+            <label th:each="t : ${tiposInmueble}" class="flex items-center gap-space-sm cursor-pointer">
+              <input type="radio" name="tipoInmuebleId" th:value="${t.id}"
+                     th:checked="${filtro.tipoInmuebleId != null and filtro.tipoInmuebleId == t.id}" class="accent-primary-container"/>
+              <span class="font-body-md text-body-md" th:text="${t.nombre}">Cabaña</span>
+            </label>
+          </fieldset>
+
+          <fieldset class="flex flex-col gap-space-sm">
+            <legend class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant mb-space-sm">Habitaciones (mínimo)</legend>
+            <input type="number" min="1" max="20" name="habitaciones" th:value="${filtro.habitaciones}" placeholder="Cualquiera" aria-label="Habitaciones mínimas"
+                   class="w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container"/>
+          </fieldset>
+
+          <fieldset class="flex flex-col gap-space-sm">
+            <legend class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant mb-space-sm">Comodidades</legend>
+            <label th:each="c : ${comodidades}" class="flex items-center gap-space-sm cursor-pointer">
+              <input type="checkbox" name="comodidadIds" th:value="${c.id}"
+                     th:checked="${filtro.comodidadIds != null and filtro.comodidadIds.contains(c.id)}"
+                     class="w-[18px] h-[18px] rounded accent-primary-container"/>
+              <span class="font-body-md text-body-md" th:text="${c.nombre}">Wifi</span>
+            </label>
+          </fieldset>
+
+          <div class="flex flex-col gap-space-sm">
+            <button type="submit"
+                    class="w-full py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors">Aplicar filtros</button>
+            <a th:href="@{/explorar}"
+               class="w-full py-space-sm rounded-lg border border-outline-variant/60 text-center font-label-lg text-label-lg hover:bg-surface-container-low transition-colors">Limpiar</a>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Resultados -->
+      <section class="lg:col-span-9" aria-label="Resultados">
+        <p class="font-body-md text-body-md text-on-surface-variant mb-space-md" aria-live="polite">
+          <span th:if="${resultados.totalElements == 0}">No encontramos alojamientos con esos criterios.</span>
+          <span th:if="${resultados.totalElements == 1}">1 alojamiento disponible</span>
+          <span th:if="${resultados.totalElements > 1}"><span th:text="${resultados.totalElements}">24</span> alojamientos disponibles</span>
+        </p>
+
+        <div th:if="${resultados.totalElements == 0}"
+             class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 p-space-xl text-center">
+          <span class="material-symbols-outlined text-secondary" style="font-size:40px" aria-hidden="true">travel_explore</span>
+          <p class="font-headline-sm text-headline-sm mt-space-sm">Sin resultados</p>
+          <p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">Prueba quitando algún filtro o ampliando el rango de precio.</p>
+          <a th:href="@{/explorar}" class="inline-block mt-space-md px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary">Ver todo</a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-lg">
+          <!-- TODO: cuando exista la pantalla de detalle, envolver la tarjeta en <a th:href="@{/publicaciones/{id}(id=${p.id})}"> -->
+          <article th:each="p : ${resultados.content}"
+                   class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:shadow-md transition-shadow flex flex-col">
+            <div class="aspect-[4/3] bg-surface-container flex items-center justify-center overflow-hidden">
+              <img th:if="${p.urlPortada != null}" th:src="${p.urlPortada}" th:alt="${p.titulo}" loading="lazy" class="w-full h-full object-cover"/>
+              <span th:if="${p.urlPortada == null}" class="material-symbols-outlined text-outline" style="font-size:48px" aria-hidden="true">image</span>
+            </div>
+            <div class="p-space-md flex flex-col gap-space-xs flex-1">
+              <p class="font-headline-sm text-headline-sm">
+                $ <span th:text="${#numbers.formatDecimal(p.precioPorNoche, 1, 'POINT', 0, 'COMMA')}">150.000</span>
+                <span class="font-body-sm text-body-sm text-on-surface-variant" th:text="${p.moneda} + ' / noche'">COP / noche</span>
+              </p>
+              <h3 class="font-label-lg text-label-lg line-clamp-2" th:text="${p.titulo}">Título</h3>
+              <p class="font-body-sm text-body-sm text-on-surface-variant">
+                <span th:text="${p.tipoInmueble.nombre}">Cabaña</span> · hasta
+                <span th:text="${p.maxHuespedes}">4</span> huéspedes
+              </p>
+              <p class="mt-auto pt-space-sm border-t border-outline-variant/30 flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">location_on</span>
+                <span th:text="${p.municipio.nombre} + ', ' + ${p.municipio.departamento.nombre}">Bogotá, Bogotá D.C.</span>
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Paginación: conserva los filtros con ${qs} -->
+        <nav th:if="${resultados.totalPages > 1}" class="mt-space-xl flex items-center justify-center gap-space-sm" aria-label="Paginación">
+          <a th:if="${resultados.hasPrevious()}" th:href="@{|/explorar?${qs}page=${resultados.number - 1}|}"
+             class="px-space-md py-space-sm rounded-lg border border-outline-variant/60 font-label-md text-label-md hover:bg-surface-container-low">Anterior</a>
+          <a th:each="i : ${#numbers.sequence(0, resultados.totalPages - 1)}"
+             th:href="@{|/explorar?${qs}page=${i}|}" th:text="${i + 1}"
+             th:classappend="${i == resultados.number} ? 'bg-primary-container text-on-primary border-primary-container' : 'border-outline-variant/60 hover:bg-surface-container-low'"
+             th:attr="aria-current=${i == resultados.number} ? 'page' : null"
+             class="w-10 h-10 flex items-center justify-center rounded-lg border font-label-md text-label-md">1</a>
+          <a th:if="${resultados.hasNext()}" th:href="@{|/explorar?${qs}page=${resultados.number + 1}|}"
+             class="px-space-md py-space-sm rounded-lg border border-outline-variant/60 font-label-md text-label-md hover:bg-surface-container-low">Siguiente</a>
+        </nav>
+      </section>
+    </div>
+  </form>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:src="@{/js/explorar.js}"></script>
+</body>
+</html>
