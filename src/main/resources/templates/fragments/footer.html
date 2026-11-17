@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<footer th:fragment="footer"
+        class="w-full bg-surface-container-low border-t border-outline-variant/30 py-space-xl">
+  <div class="max-w-7xl mx-auto px-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md">
+    <span class="font-headline-sm text-headline-sm text-primary">AI-BNB</span>
+    <p class="font-body-sm text-body-sm text-on-surface-variant">
+      © <span th:text="${#temporals.year(#temporals.createNow())}">2026</span> AI-BNB. Proyecto académico de Ingeniería de Software I.
+    </p>
+    <div class="flex items-center gap-space-lg">
+      <a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">Política de privacidad</a>
+      <a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">Términos del servicio</a>
+      <a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="#">Soporte</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
