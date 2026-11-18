@@ -50,6 +50,13 @@
           <span>Correo o contraseña incorrectos. Revisa tus datos e inténtalo de nuevo.</span>
         </div>
 
+        <!-- /login?registered tras crear la cuenta -->
+        <div th:if="${param.registered}" role="status"
+             class="flex items-start gap-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed p-space-md font-body-md text-body-md">
+          <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+          <span>¡Cuenta creada! Ya puedes iniciar sesión.</span>
+        </div>
+
         <!-- ...y a /login?logout después de cerrar sesión -->
         <div th:if="${param.logout}" role="status"
              class="flex items-start gap-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed p-space-md font-body-md text-body-md">

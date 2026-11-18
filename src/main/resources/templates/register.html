@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script th:src="@{/js/tailwind-config.js}"></script>
+  <title>Crear cuenta · AI-BNB</title>
+</head>
+<body class="bg-background font-body-md text-on-surface antialiased">
+
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="w-full pt-20 bg-background">
+  <div class="relative w-full flex items-start justify-center p-space-md md:p-space-xl overflow-hidden">
+    <div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary-fixed/20 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-secondary-fixed/30 blur-3xl pointer-events-none"></div>
+
+    <section class="relative w-full max-w-2xl bg-surface-container-lowest rounded-xl shadow-xl p-space-lg md:p-space-xl my-space-md">
+
+      <div class="flex flex-col items-center text-center mb-space-lg">
+        <div class="w-16 h-16 rounded-xl bg-primary flex items-center justify-center shadow-md mb-space-md">
+          <svg class="w-10 h-10 text-on-primary" fill="currentColor" viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M50 15 L18 43 V85 H40 V62 H60 V85 H82 V43 Z"></path>
+            <circle cx="50" cy="46" fill="#98d2c7" r="10"></circle>
+          </svg>
+        </div>
+        <p class="font-label-md text-label-md text-primary tracking-widest uppercase">Para arrendadores</p>
+        <h1 class="font-headline-xl text-headline-lg md:text-headline-xl text-on-surface text-balance">Únete a AI-BNB</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-space-xs text-balance">
+          Crea tu cuenta para publicar y gestionar tus inmuebles. Explorar el catálogo no requiere cuenta.
+        </p>
+      </div>
+
+      <form id="registerForm" th:action="@{/register}" method="post" th:object="${form}" class="flex flex-col gap-space-md">
+
+        <div th:if="${errores != null and !errores.isEmpty()}" role="alert"
+             class="rounded-lg bg-error-container text-on-error-container p-space-md font-body-md text-body-md">
+          <p class="font-label-lg text-label-lg mb-space-xs">Revisa estos puntos:</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li th:each="e : ${errores}" th:text="${e}">Mensaje de error</li>
+          </ul>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+          <div class="flex flex-col gap-space-xs">
+            <label for="nombres" class="font-label-lg text-label-lg">Nombre</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">badge</span>
+              <input id="nombres" name="nombres" type="text" required maxlength="100" autocomplete="given-name" placeholder="Ej. Camila" th:value="*{nombres}" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+            </div>
+          </div>
+          <div class="flex flex-col gap-space-xs">
+            <label for="apellidos" class="font-label-lg text-label-lg">Apellido</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">person</span>
+              <input id="apellidos" name="apellidos" type="text" required maxlength="100" autocomplete="family-name" placeholder="Ej. Restrepo" th:value="*{apellidos}" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-space-xs">
+          <label for="correo" class="font-label-lg text-label-lg">Correo electrónico</label>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">mail</span>
+            <input id="correo" name="correo" type="email" required autocomplete="email" placeholder="tu.correo@ejemplo.com" th:value="*{correo}" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-space-md">
+          <div class="flex flex-col gap-space-xs sm:col-span-2">
+            <label for="tipoDocumentoId" class="font-label-lg text-label-lg">Tipo de documento</label>
+            <select id="tipoDocumentoId" name="tipoDocumentoId" required
+                    class="w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none focus:ring-2 focus:ring-primary-container">
+              <option value="">Selecciona…</option>
+              <option th:each="t : ${tiposDocumento}" th:value="${t.id}" th:text="${t.nombre}"
+                      th:selected="${form.tipoDocumentoId != null and form.tipoDocumentoId == t.id}">Cédula de ciudadanía</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-space-xs sm:col-span-3">
+            <label for="numeroDocumento" class="font-label-lg text-label-lg">Número de documento</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">fingerprint</span>
+              <input id="numeroDocumento" name="numeroDocumento" type="text" required minlength="5" maxlength="30" inputmode="text" autocomplete="off" placeholder="Solo letras y números" th:value="*{numeroDocumento}" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-space-xs">
+          <label for="telefono" class="font-label-lg text-label-lg">Teléfono móvil <span class="font-body-sm text-body-sm text-on-surface-variant">(opcional)</span></label>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">smartphone</span>
+            <input id="telefono" name="telefono" type="tel" autocomplete="tel" placeholder="+57 300 123 4567" th:value="*{telefono}" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+          <div class="flex flex-col gap-space-xs">
+            <div class="flex items-center justify-between">
+              <label for="contrasena" class="font-label-lg text-label-lg">Contraseña</label>
+              <span id="strengthLabel" class="font-label-sm text-label-sm text-on-surface-variant" aria-live="polite">Nivel: —</span>
+            </div>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">lock</span>
+              <input id="contrasena" name="contrasena" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40 pr-11"/>
+              <button type="button" data-toggle="contrasena" aria-label="Mostrar u ocultar contraseña" aria-pressed="false"
+                      class="absolute right-space-sm p-space-xs rounded text-secondary hover:text-on-surface hover:bg-surface-container-low flex items-center justify-center">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-col gap-space-xs">
+            <label for="confirmarContrasena" class="font-label-lg text-label-lg">Confirmar contraseña</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">lock_reset</span>
+              <input id="confirmarContrasena" name="confirmarContrasena" type="password" required autocomplete="new-password" placeholder="••••••••" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40 pr-11"/>
+              <button type="button" data-toggle="confirmarContrasena" aria-label="Mostrar u ocultar confirmación" aria-pressed="false"
+                      class="absolute right-space-sm p-space-xs rounded text-secondary hover:text-on-surface hover:bg-surface-container-low flex items-center justify-center">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-surface-container-low/60 p-space-md">
+          <div class="h-1.5 w-full rounded-full bg-surface-container-high overflow-hidden mb-space-sm">
+            <div id="strengthBar" class="h-full rounded-full bg-error transition-all" style="width:0%"></div>
+          </div>
+          <ul class="flex flex-wrap gap-x-space-lg gap-y-space-xs font-label-sm text-label-sm text-on-surface-variant">
+            <li id="ruleLen" class="flex items-center gap-1"><span class="material-symbols-outlined text-body-md" aria-hidden="true">radio_button_unchecked</span>8+ caracteres</li>
+            <li id="ruleNum" class="flex items-center gap-1"><span class="material-symbols-outlined text-body-md" aria-hidden="true">radio_button_unchecked</span>1 número</li>
+            <li id="ruleSym" class="flex items-center gap-1"><span class="material-symbols-outlined text-body-md" aria-hidden="true">radio_button_unchecked</span>1 símbolo</li>
+          </ul>
+        </div>
+
+        <label class="flex items-start gap-space-sm cursor-pointer select-none">
+          <input id="aceptaTerminos" name="aceptaTerminos" type="checkbox" value="true" required
+                 class="mt-0.5 w-4 h-4 rounded accent-primary-container cursor-pointer"/>
+          <span class="font-body-sm text-body-sm text-on-surface-variant">
+            Acepto los <a href="#" class="font-semibold text-primary hover:underline">Términos del servicio</a> y la
+            <a href="#" class="font-semibold text-primary hover:underline">Política de privacidad</a> de AI-BNB.
+          </span>
+        </label>
+
+        <button id="submitBtn" type="submit"
+                class="w-full py-space-sm px-space-lg rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg shadow-md hover:bg-primary transition-all flex items-center justify-center gap-space-sm active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed">
+          <span>Crear cuenta</span>
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
+        </button>
+      </form>
+
+      <p class="mt-space-lg text-center font-body-md text-body-md text-on-surface-variant">
+        ¿Ya tienes una cuenta?
+        <a th:href="@{/login}" class="font-label-lg text-label-lg text-primary font-semibold hover:underline ml-1">Inicia sesión aquí</a>
+      </p>
+    </section>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:src="@{/js/register.js}"></script>
+</body>
+</html>
