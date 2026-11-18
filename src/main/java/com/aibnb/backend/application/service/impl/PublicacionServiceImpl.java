@@ -8,6 +8,7 @@ import com.aibnb.backend.infrastructure.persistence.entity.Inmueble;
 import com.aibnb.backend.infrastructure.persistence.entity.Publicacion;
 import com.aibnb.backend.infrastructure.persistence.repository.InmuebleRepository;
 import com.aibnb.backend.infrastructure.persistence.repository.PublicacionRepository;
+import com.aibnb.backend.infrastructure.persistence.repository.PublicacionSpecifications;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -126,18 +127,13 @@ public class PublicacionServiceImpl implements PublicacionService {
     @Override
     @Transactional(readOnly = true)
     public Page<PublicacionResumenDto> buscar(PublicacionFiltroDto filtro, Pageable pageable) {
-
-        List<PublicacionResumenDto> listaFiltrada = publicacionRepository.findAll().stream()
-                .filter(p -> p.getEliminadoEn() == null)
-                .filter(p -> p.getEstado() == EstadoPublicacion.PUBLICADA)
-                .filter(p -> filtro == null || filtro.precioMin() == null
-                        || p.getPrecioPorNoche().compareTo(filtro.precioMin()) >= 0)
-                .filter(p -> filtro == null || filtro.precioMax() == null
-                        || p.getPrecioPorNoche().compareTo(filtro.precioMax()) <= 0)
-                .map(publicacionMapper::toResumenDto)
-                .collect(Collectors.toList());
-
-        return paginarListaEnMemoria(listaFiltrada, pageable);
+        PublicacionFiltroDto criterios = filtro != null ? filtro
+                : new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null);
+        // Todos los filtros (texto, ubicación, tipo, precio, huéspedes, habitaciones, comodidades) y la
+        // paginación se resuelven en la base de datos.
+        return publicacionRepository
+                .findAll(PublicacionSpecifications.conFiltro(criterios), pageable)
+                .map(publicacionMapper::toResumenDto);
     }
 
     @Override
