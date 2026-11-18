@@ -26,7 +26,7 @@ public class PublicacionDetalleController {
             return "publicaciones/detalle";
         } catch (RuntimeException ex) {
             model.addAttribute("error", ex.getMessage());
-            return "redirect:/publicaciones?error=no-encontrada";
+            return "redirect:/explorar?error=no-encontrada";
         }
     }
 }

@@ -7,9 +7,11 @@ import com.aibnb.backend.application.dto.publicacion.PublicacionRespuestaDto;
 import com.aibnb.backend.application.service.InmuebleService;
 import com.aibnb.backend.application.service.PublicacionService;
 import com.aibnb.backend.infrastructure.persistence.entity.EstadoPublicacion;
+import com.aibnb.backend.infrastructure.security.CuentaUsuarioDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -21,12 +23,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Gestión de inmuebles del arrendador.
- *
- * TODO: configurar spring security para obtener la autenticación del usuario. cuando haya sesión, solo hay que
- * cambiar {@link #arrendadorActual(Long)} para leerlo del usuario autenticado.
- */
+/** Gestión de inmuebles del arrendador autenticado (la ruta exige rol ARRENDADOR, ver SecurityConfig). */
 @Controller
 @RequestMapping("/arrendador/inmuebles")
 public class ArrendadorInmueblesController {
@@ -50,13 +47,13 @@ public class ArrendadorInmueblesController {
     }
 
     @GetMapping
-    public String listar(@RequestParam Long arrendadorId,
+    public String listar(@AuthenticationPrincipal CuentaUsuarioDetails usuario,
                          @RequestParam(required = false) String q,
                          @RequestParam(required = false) String estado,
                          @RequestParam(defaultValue = "0") int page,
                          Model model) {
 
-        Long id = arrendadorActual(arrendadorId);
+        Long id = usuario.getCuentaUsuarioId();
 
         // se traen hasta 1000 entradas. podría añadirse un filtro para este get
         List<PublicacionRespuestaDto> todas = publicacionService
@@ -79,7 +76,6 @@ public class ArrendadorInmueblesController {
 
         List<Fila> filas = filtradas.subList(desde, hasta).stream().map(this::aFila).toList();
 
-        model.addAttribute("arrendadorId", id);
         model.addAttribute("filas", filas);
         model.addAttribute("q", q == null ? "" : q);
         model.addAttribute("estado", estado == null ? "" : estado);
@@ -97,10 +93,10 @@ public class ArrendadorInmueblesController {
 
     @PostMapping("/{publicacionId}/estado")
     public String cambiarEstado(@PathVariable Long publicacionId,
-                                @RequestParam Long arrendadorId,
+                                @AuthenticationPrincipal CuentaUsuarioDetails usuario,
                                 @RequestParam String nuevoEstado,
                                 RedirectAttributes flash) {
-        Long id = arrendadorActual(arrendadorId);
+        Long id = usuario.getCuentaUsuarioId();
         try {
             EstadoPublicacion nuevo = EstadoPublicacion.valueOf(nuevoEstado);
             if (!ESTADOS_PERMITIDOS.contains(nuevo)) {
@@ -115,14 +111,14 @@ public class ArrendadorInmueblesController {
             log.warn("No se pudo cambiar el estado de la publicación {}", publicacionId, e);
             flash.addFlashAttribute("error", "No se pudo cambiar el estado de la publicación.");
         }
-        return "redirect:/arrendador/inmuebles?arrendadorId=" + id;
+        return "redirect:/arrendador/inmuebles";
     }
 
     @PostMapping("/{publicacionId}/eliminar")
     public String eliminar(@PathVariable Long publicacionId,
-                           @RequestParam Long arrendadorId,
+                           @AuthenticationPrincipal CuentaUsuarioDetails usuario,
                            RedirectAttributes flash) {
-        Long id = arrendadorActual(arrendadorId);
+        Long id = usuario.getCuentaUsuarioId();
         try {
             publicacionService.eliminar(id, publicacionId);
             flash.addFlashAttribute("mensaje", "Publicación eliminada.");
@@ -130,12 +126,7 @@ public class ArrendadorInmueblesController {
             log.warn("No se pudo eliminar la publicación {}", publicacionId, e);
             flash.addFlashAttribute("error", "No se pudo eliminar la publicación.");
         }
-        return "redirect:/arrendador/inmuebles?arrendadorId=" + id;
-    }
-
-    // TODO: reemplazar por la autenticacion del usuario (spring security)
-    private Long arrendadorActual(Long arrendadorIdParam) {
-        return arrendadorIdParam;
+        return "redirect:/arrendador/inmuebles";
     }
 
     private Fila aFila(PublicacionRespuestaDto p) {

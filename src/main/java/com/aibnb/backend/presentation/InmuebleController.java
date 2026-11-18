@@ -13,7 +13,8 @@ import com.aibnb.backend.application.service.CatalogoService;
 import com.aibnb.backend.application.service.InmuebleService;
 import com.aibnb.backend.application.service.PublicacionService;
 import com.aibnb.backend.infrastructure.persistence.entity.EstadoPublicacion;
-import jakarta.servlet.http.HttpSession;
+import com.aibnb.backend.infrastructure.security.CuentaUsuarioDetails;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -49,11 +50,8 @@ public class InmuebleController {
     }
 
     @GetMapping("/nuevo")
-    public String mostrarFormularioCreacion(HttpSession session, Model model) {
-        Long cuentaUsuarioId = (Long) session.getAttribute("CUENTA_USUARIO_ID");
-        if (cuentaUsuarioId == null) {
-            return "redirect:/auth/login";
-        }
+    public String mostrarFormularioCreacion(@AuthenticationPrincipal CuentaUsuarioDetails usuario, Model model) {
+        Long cuentaUsuarioId = usuario.getCuentaUsuarioId();
         cargarCatalogosEnModelo(model, null);
         model.addAttribute("modoEdicion", false);
         return "inmuebles/formulario";
@@ -79,13 +77,10 @@ public class InmuebleController {
             @RequestParam(value = "precioPorNoche", required = false) BigDecimal precioPorNoche,
             @RequestParam(value = "moneda", defaultValue = "COP") String moneda,
             @RequestParam(value = "estadoPublicacion", required = false) EstadoPublicacion estadoPublicacion,
-            HttpSession session,
+            @AuthenticationPrincipal CuentaUsuarioDetails usuario,
             Model model) {
 
-        Long cuentaUsuarioId = (Long) session.getAttribute("CUENTA_USUARIO_ID");
-        if (cuentaUsuarioId == null) {
-            return "redirect:/auth/login";
-        }
+        Long cuentaUsuarioId = usuario.getCuentaUsuarioId();
 
         try {
             List<ImagenInmuebleCrearDto> imagenesDto = construirListaImagenes(urlsImagenes);
@@ -143,14 +138,17 @@ public class InmuebleController {
     @GetMapping("/{id}/editar")
     public String mostrarFormularioEdicion(
             @PathVariable("id") Long inmuebleId,
-            HttpSession session,
+            @AuthenticationPrincipal CuentaUsuarioDetails usuario,
             Model model) {
-        Long cuentaUsuarioId = (Long) session.getAttribute("CUENTA_USUARIO_ID");
-        if (cuentaUsuarioId == null) {
-            return "redirect:/auth/login";
-        }
+        Long cuentaUsuarioId = usuario.getCuentaUsuarioId();
 
-        InmuebleRespuestaDto inmueble = inmuebleService.obtenerPorId(inmuebleId);
+        InmuebleRespuestaDto inmueble;
+        try {
+            inmueble = inmuebleService.obtenerPropio(cuentaUsuarioId, inmuebleId);
+        } catch (RuntimeException ex) {
+            // no existe o es de otro arrendador: se responde igual para no revelar cuáles ids existen
+            return "redirect:/arrendador/inmuebles?error=no-encontrado";
+        }
         Long depId = inmueble.municipio() != null && inmueble.municipio().departamento() != null
                 ? inmueble.municipio().departamento().id()
                 : null;
@@ -182,13 +180,10 @@ public class InmuebleController {
             @RequestParam(value = "comodidadIds", required = false) Set<Long> comodidadIds,
             @RequestParam(value = "nuevaUrlImagen", required = false) String nuevaUrlImagen,
             @RequestParam(value = "nuevaImagenPortada", defaultValue = "false") boolean nuevaImagenPortada,
-            HttpSession session,
+            @AuthenticationPrincipal CuentaUsuarioDetails usuario,
             Model model) {
 
-        Long cuentaUsuarioId = (Long) session.getAttribute("CUENTA_USUARIO_ID");
-        if (cuentaUsuarioId == null) {
-            return "redirect:/auth/login";
-        }
+        Long cuentaUsuarioId = usuario.getCuentaUsuarioId();
 
         try {
             Set<Long> comodidadesSeguras = comodidadIds != null ? comodidadIds : Collections.emptySet();
@@ -218,7 +213,12 @@ public class InmuebleController {
 
             return "redirect:/inmuebles/" + inmuebleId + "/editar?actualizado=true";
         } catch (RuntimeException ex) {
-            InmuebleRespuestaDto inmueble = inmuebleService.obtenerPorId(inmuebleId);
+            InmuebleRespuestaDto inmueble;
+            try {
+                inmueble = inmuebleService.obtenerPropio(cuentaUsuarioId, inmuebleId);
+            } catch (RuntimeException noPropio) {
+                return "redirect:/arrendador/inmuebles?error=no-encontrado";
+            }
             Long depId = inmueble.municipio() != null && inmueble.municipio().departamento() != null
                     ? inmueble.municipio().departamento().id()
                     : null;

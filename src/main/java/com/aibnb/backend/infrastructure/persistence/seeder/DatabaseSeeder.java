@@ -20,7 +20,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +39,7 @@ public class DatabaseSeeder implements CommandLineRunner {
     private final InmuebleRepository inmuebleRepository;
     private final InmuebleComodidadRepository inmuebleComodidadRepository;
     private final PublicacionRepository publicacionRepository;
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder;
 
     public DatabaseSeeder(CuentaUsuarioRepository cuentaUsuarioRepository,
                           RolRepository rolRepository,
@@ -50,7 +50,8 @@ public class DatabaseSeeder implements CommandLineRunner {
                           ComodidadRepository comodidadRepository,
                           InmuebleRepository inmuebleRepository,
                           InmuebleComodidadRepository inmuebleComodidadRepository,
-                          PublicacionRepository publicacionRepository) {
+                          PublicacionRepository publicacionRepository,
+                          PasswordEncoder passwordEncoder) {
         this.cuentaUsuarioRepository = cuentaUsuarioRepository;
         this.rolRepository = rolRepository;
         this.tipoDocumentoRepository = tipoDocumentoRepository;
@@ -61,6 +62,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         this.inmuebleRepository = inmuebleRepository;
         this.inmuebleComodidadRepository = inmuebleComodidadRepository;
         this.publicacionRepository = publicacionRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override

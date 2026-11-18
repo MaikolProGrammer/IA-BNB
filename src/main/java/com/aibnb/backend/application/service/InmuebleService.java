@@ -10,6 +10,8 @@ public interface InmuebleService {
     InmuebleRespuestaDto crear(Long cuentaUsuarioId, InmuebleCrearDto dto);
     Page<InmuebleRespuestaDto> listarPorArrendador(Long cuentaUsuarioId, Pageable pageable);
     InmuebleRespuestaDto obtenerPorId(Long inmuebleId); // Para el detalle (UC6)
+    /** Igual que {@link #obtenerPorId} pero falla si el inmueble no pertenece a la cuenta indicada. */
+    InmuebleRespuestaDto obtenerPropio(Long cuentaUsuarioId, Long inmuebleId);
     InmuebleRespuestaDto actualizar(Long cuentaUsuarioId, Long inmuebleId, InmuebleActualizarDto dto);
     void eliminar(Long cuentaUsuarioId, Long inmuebleId);
     

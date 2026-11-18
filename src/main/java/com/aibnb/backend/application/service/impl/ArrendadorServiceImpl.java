@@ -35,7 +35,7 @@ public class ArrendadorServiceImpl implements ArrendadorService {
     @Override
     @Transactional
     public ArrendadorRespuestaDto crearPerfil(Long cuentaUsuarioId, ArrendadorCrearDto dto) {
-        if (arrendadorRepository.findByCuentaUsuarioId(cuentaUsuarioId) != null) {
+        if (arrendadorRepository.findByCuentaUsuarioId(cuentaUsuarioId).isPresent()) {
             throw new RuntimeException("El usuario ya tiene un perfil de arrendador registrado");
         }
 

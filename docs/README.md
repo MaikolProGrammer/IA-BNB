@@ -17,6 +17,6 @@ Se versiona por incrementos: cada carpeta contiene el diseño tal como quedó al
 | [casos-de-uso.md](incremental1/casos-de-uso.md) | Diagrama de casos de uso y especificación resumida |
 | [diagramas-de-secuencia.md](incremental1/diagramas-de-secuencia.md) | Secuencias: inicio de sesión, CRUD de inmuebles, exploración/contacto del visitante |
 
-## Deuda Técnica / Issues Pendientes
+## Autenticación
 
-- **Seguridad y Autenticación:** La implementación actual de `AuthServiceImpl` maneja contraseñas en texto plano y retorna un token simulado (`jwt-pendiente`). Falta integrar Spring Security con `BCryptPasswordEncoder`
+Spring Security con formulario de login y sesión HTTP (`SecurityConfig`). Las contraseñas se guardan con BCrypt. El catálogo y el detalle de publicaciones son públicos; `/arrendador/**` e `/inmuebles/**` exigen el rol `ARRENDADOR`, y cada operación valida además que el inmueble pertenezca a la cuenta autenticada.

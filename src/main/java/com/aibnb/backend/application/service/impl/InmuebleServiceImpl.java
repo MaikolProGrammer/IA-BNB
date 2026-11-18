@@ -97,6 +97,13 @@ public class InmuebleServiceImpl implements InmuebleService {
 
     @Override
     @Transactional(readOnly = true)
+    public InmuebleRespuestaDto obtenerPropio(Long cuentaUsuarioId, Long inmuebleId) {
+        Arrendador arrendador = buscarArrendadorPorCuenta(cuentaUsuarioId);
+        return inmuebleMapper.toRespuestaDto(obtenerInmuebleValidado(inmuebleId, arrendador.getId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public InmuebleRespuestaDto obtenerPorId(Long inmuebleId) {
         Inmueble inmueble = inmuebleRepository.findById(inmuebleId)
                 .orElseThrow(() -> new RuntimeException("Inmueble no encontrado"));

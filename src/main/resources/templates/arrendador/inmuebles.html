@@ -13,7 +13,7 @@
 </head>
 <body class="bg-background font-body-md text-on-surface antialiased">
 
-<header th:replace="~{fragments/header :: headerArrendador}"></header>
+<header th:replace="~{fragments/header :: header}"></header>
 
 <main class="w-full pt-20 min-h-screen">
   <div class="max-w-7xl mx-auto px-space-lg py-space-xl flex flex-col gap-space-lg">
@@ -37,6 +37,9 @@
     <!-- Mensajes -->
     <div th:if="${mensaje}" role="status" class="flex items-center gap-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed p-space-md font-body-md text-body-md">
       <span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span th:text="${mensaje}">Listo.</span>
+    </div>
+    <div th:if="${param.error}" role="alert" class="flex items-center gap-space-sm rounded-lg bg-error-container text-on-error-container p-space-md font-body-md text-body-md">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span><span>No encontramos ese inmueble entre los tuyos.</span>
     </div>
     <div th:if="${error}" role="alert" class="flex items-center gap-space-sm rounded-lg bg-error-container text-on-error-container p-space-md font-body-md text-body-md">
       <span class="material-symbols-outlined" aria-hidden="true">error</span><span th:text="${error}">Error.</span>
@@ -65,7 +68,6 @@
     <!-- Búsqueda y filtro -->
     <form th:action="@{/arrendador/inmuebles}" method="get"
           class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 p-space-md flex flex-col md:flex-row gap-space-md">
-      <input type="hidden" name="arrendadorId" th:value="${arrendadorId}"/>
       <label class="flex-1 relative flex items-center">
         <span class="material-symbols-outlined absolute left-space-md text-secondary text-body-lg pointer-events-none" aria-hidden="true">search</span>
         <span class="sr-only">Buscar por título</span>
@@ -139,7 +141,6 @@
                 <div class="flex items-center justify-end gap-space-xs">
                   <!-- Pausar / activar -->
                   <form th:action="@{/arrendador/inmuebles/{id}/estado(id=${f.publicacionId})}" method="post">
-                    <input type="hidden" name="arrendadorId" th:value="${arrendadorId}"/>
                     <input type="hidden" name="nuevoEstado" th:value="${f.estado.name() == 'PUBLICADA'} ? 'PAUSADA' : 'PUBLICADA'"/>
                     <button type="submit" class="p-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
                             th:title="${f.estado.name() == 'PUBLICADA'} ? 'Pausar publicación' : 'Publicar'"
@@ -151,7 +152,6 @@
                   <!-- Eliminar -->
                   <form th:action="@{/arrendador/inmuebles/{id}/eliminar(id=${f.publicacionId})}" method="post"
                         onsubmit="return confirm('¿Eliminar esta publicación? Esta acción no se puede deshacer.');">
-                    <input type="hidden" name="arrendadorId" th:value="${arrendadorId}"/>
                     <button type="submit" class="p-space-sm rounded-lg text-on-surface-variant hover:bg-error-container hover:text-error transition-colors"
                             title="Eliminar publicación" aria-label="Eliminar publicación">
                       <span class="material-symbols-outlined" aria-hidden="true">delete</span>
@@ -172,15 +172,15 @@
         </p>
         <div class="flex items-center gap-space-xs" th:if="${totalPaginas > 1}">
           <a th:if="${page > 0}"
-             th:href="@{/arrendador/inmuebles(arrendadorId=${arrendadorId}, q=${q}, estado=${estado}, page=${page - 1})}"
+             th:href="@{/arrendador/inmuebles(q=${q}, estado=${estado}, page=${page - 1})}"
              class="px-space-md py-space-xs rounded-lg bg-surface-container-low font-label-md text-label-md hover:bg-surface-container">Anterior</a>
           <a th:each="i : ${#numbers.sequence(0, totalPaginas - 1)}"
-             th:href="@{/arrendador/inmuebles(arrendadorId=${arrendadorId}, q=${q}, estado=${estado}, page=${i})}"
+             th:href="@{/arrendador/inmuebles(q=${q}, estado=${estado}, page=${i})}"
              th:text="${i + 1}"
              th:classappend="${i == page} ? 'bg-primary-container text-on-primary' : 'bg-surface-container-low hover:bg-surface-container'"
              class="w-8 h-8 flex items-center justify-center rounded-lg font-label-md text-label-md">1</a>
           <a th:if="${page < totalPaginas - 1}"
-             th:href="@{/arrendador/inmuebles(arrendadorId=${arrendadorId}, q=${q}, estado=${estado}, page=${page + 1})}"
+             th:href="@{/arrendador/inmuebles(q=${q}, estado=${estado}, page=${page + 1})}"
              class="px-space-md py-space-xs rounded-lg bg-surface-container-low font-label-md text-label-md hover:bg-surface-container">Siguiente</a>
         </div>
       </div>

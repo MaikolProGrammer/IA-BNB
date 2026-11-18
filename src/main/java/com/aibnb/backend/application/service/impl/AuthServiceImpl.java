@@ -1,9 +1,7 @@
 package com.aibnb.backend.application.service.impl;
 
 import com.aibnb.backend.application.dto.autenticacion.CuentaUsuarioRespuestaDto;
-import com.aibnb.backend.application.dto.autenticacion.InicioSesionDto;
 import com.aibnb.backend.application.dto.autenticacion.RegistroArrendadorDto;
-import com.aibnb.backend.application.dto.autenticacion.RespuestaAutenticacionDto;
 import com.aibnb.backend.application.mapper.AuthMapper;
 import com.aibnb.backend.application.service.ArrendadorService;
 import com.aibnb.backend.application.service.AuthService;
@@ -12,10 +10,9 @@ import com.aibnb.backend.infrastructure.persistence.entity.EstadoCuenta;
 import com.aibnb.backend.infrastructure.persistence.entity.Rol;
 import com.aibnb.backend.infrastructure.persistence.repository.CuentaUsuarioRepository;
 import com.aibnb.backend.infrastructure.persistence.repository.RolRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -24,26 +21,30 @@ public class AuthServiceImpl implements AuthService {
     private final AuthMapper authMapper;
     private final ArrendadorService arrendadorService;
     private final RolRepository rolRepository;
-    private final org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder passwordEncoder =
-        new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder;
 
 
     public AuthServiceImpl(
             CuentaUsuarioRepository cuentaUsuarioRepository,
             AuthMapper authMapper,
             ArrendadorService arrendadorService,
-            RolRepository rolRepository) {
+            RolRepository rolRepository,
+            PasswordEncoder passwordEncoder) {
         this.cuentaUsuarioRepository = cuentaUsuarioRepository;
         this.authMapper = authMapper;
         this.arrendadorService = arrendadorService;
         this.rolRepository = rolRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     @Transactional
     public CuentaUsuarioRespuestaDto registrarArrendador(RegistroArrendadorDto dto) {
 
-        if (cuentaUsuarioRepository.findByCorreo(dto.correo()).isPresent()) {
+        // el correo se guarda en minúsculas: el login lo normaliza igual, así no hay cuentas "duplicadas" por mayúsculas
+        String correo = dto.correo().trim().toLowerCase();
+
+        if (cuentaUsuarioRepository.existsByCorreo(correo)) {
             throw new RuntimeException("El correo ya está registrado");
         }
 
@@ -51,8 +52,7 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new RuntimeException("Rol ARRENDADOR no configurado en el sistema"));
 
         CuentaUsuario cuenta = new CuentaUsuario();
-        cuenta.setCorreo(dto.correo());
-        // TODO: Reemplazar por PasswordEncoder (BCrypt)
+        cuenta.setCorreo(correo);
         cuenta.setHashContrasena(passwordEncoder.encode(dto.contrasena()));
         cuenta.setRol(rolArrendador);
         cuenta.setEstado(EstadoCuenta.ACTIVA);
@@ -64,32 +64,6 @@ public class AuthServiceImpl implements AuthService {
 
         
         return authMapper.aCuentaUsuarioRespuestaDto(cuentaGuardada);
-    }
-
-    @Override
-    @Transactional
-    public RespuestaAutenticacionDto iniciarSesion(InicioSesionDto dto) {
-        CuentaUsuario cuenta = cuentaUsuarioRepository.findByCorreo(dto.correo())
-                .orElseThrow(() -> new RuntimeException("Credenciales inválidas"));
-
-        // TODO: Reemplazar por PasswordEncoder (BCrypt)
-        String hashAlmacenado = cuenta.getHashContrasena();
-        boolean coincide = hashAlmacenado != null && (hashAlmacenado.startsWith("$2")
-            ? passwordEncoder.matches(dto.contrasena(), hashAlmacenado)
-            : hashAlmacenado.equals(dto.contrasena()));
-        if (!coincide) {
-            throw new RuntimeException("Credenciales inválidas");
-        }
-
-        if (cuenta.getEstado() != EstadoCuenta.ACTIVA) {
-            throw new RuntimeException("La cuenta no está activa. Estado actual: " + cuenta.getEstado());
-        }
-
-        cuenta.setUltimoAccesoEn(Instant.now());
-        cuentaUsuarioRepository.save(cuenta);
-
-        // TODO: Reemplazar por generación de JWT real
-        return new RespuestaAutenticacionDto("jwt-pendiente", 3600L);
     }
 
     @Override
