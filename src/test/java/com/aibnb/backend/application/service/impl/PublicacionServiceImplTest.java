@@ -43,7 +43,7 @@ class PublicacionServiceImplTest {
     void setUp() {
         // Obtenemos la Publicación existente, el ID de su dueño y el ID de su inmueble
         Object[] publicacionInfo = entityManager.createQuery(
-                "SELECT p.id, p.inmueble.arrendador.id, p.inmueble.id FROM Publicacion p WHERE p.eliminadoEn IS NULL AND p.estado = :estado", Object[].class)
+                "SELECT p.id, p.inmueble.arrendador.cuentaUsuario.id, p.inmueble.id FROM Publicacion p WHERE p.eliminadoEn IS NULL AND p.estado = :estado", Object[].class)
                 .setParameter("estado", EstadoPublicacion.PUBLICADA)
                 .setMaxResults(1)
                 .getResultStream()

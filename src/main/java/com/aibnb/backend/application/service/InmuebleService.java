@@ -19,4 +19,6 @@ public interface InmuebleService {
     ImagenInmuebleRespuestaDto agregarImagen(Long cuentaUsuarioId, Long inmuebleId, ImagenInmuebleCrearDto dto);
     void actualizarImagen(Long cuentaUsuarioId, Long inmuebleId, Long imagenId, ImagenInmuebleActualizarDto dto);
     void eliminarImagen(Long cuentaUsuarioId, Long inmuebleId, Long imagenId);
+    /** Marca una imagen como portada y desmarca las demás del mismo inmueble. */
+    void establecerPortada(Long cuentaUsuarioId, Long inmuebleId, Long imagenId);
 }
