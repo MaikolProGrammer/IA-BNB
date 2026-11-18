@@ -9,12 +9,12 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-@RequestMapping("/auth")
 public class LoginController {
 
     private final AuthService authService;
@@ -25,20 +25,22 @@ public class LoginController {
         this.cuentaUsuarioRepository = cuentaUsuarioRepository;
     }
 
-    @GetMapping("/login")
+    @GetMapping({"/login", "/auth/login"})
     public String mostrarFormularioLogin(Model model) {
         model.addAttribute("inicioSesionDto", new InicioSesionDto("", ""));
         return "auth/login";
     }
 
-    @PostMapping("/login")
+    @PostMapping({"/login", "/auth/login"})
     public String procesarLogin(
-            @ModelAttribute("inicioSesionDto") InicioSesionDto dto,
+            @RequestParam("correo") String correo,
+            @RequestParam("contrasena") String contrasena,
             HttpSession session,
             Model model) {
         try {
+            InicioSesionDto dto = new InicioSesionDto(correo, contrasena);
             RespuestaAutenticacionDto respuesta = authService.iniciarSesion(dto);
-            CuentaUsuario cuenta = cuentaUsuarioRepository.findByCorreo(dto.correo())
+            CuentaUsuario cuenta = cuentaUsuarioRepository.findByCorreo(correo)
                     .orElseThrow(() -> new RuntimeException("Credenciales inválidas"));
 
             session.setAttribute("AUTH_TOKEN", respuesta.token());
@@ -49,14 +51,14 @@ public class LoginController {
             return "redirect:/inmuebles/nuevo";
         } catch (RuntimeException ex) {
             model.addAttribute("error", "Credenciales inválidas. Verifica tu correo y contraseña e intenta nuevamente.");
-            model.addAttribute("inicioSesionDto", new InicioSesionDto(dto.correo(), ""));
+            model.addAttribute("inicioSesionDto", new InicioSesionDto(correo, ""));
             return "auth/login";
         }
     }
 
-    @PostMapping("/logout")
+    @RequestMapping(value = {"/logout", "/auth/logout"}, method = {RequestMethod.GET, RequestMethod.POST})
     public String cerrarSesion(HttpSession session) {
         session.invalidate();
-        return "redirect:/auth/login?logout=true";
+        return "redirect:/login?logout=true";
     }
 }
