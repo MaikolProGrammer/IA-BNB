@@ -27,7 +27,10 @@ class ArrendadorServiceImplTest {
 
     @Test
     void obtenerPerfilPublico_DebeRetornarDatosReales_CuandoElIdExiste() {
-        Long idPrueba = 1L; 
+        // el id del arrendador sembrado depende del orden del seeder: se busca por su correo
+        Long idPrueba = entityManager.createQuery(
+                "select a.id from Arrendador a where a.cuentaUsuario.correo = :c", Long.class)
+                .setParameter("c", "admin@system.com").getSingleResult();
 
         ArrendadorResumenDto resultado = arrendadorService.obtenerPerfilPublico(idPrueba);
 

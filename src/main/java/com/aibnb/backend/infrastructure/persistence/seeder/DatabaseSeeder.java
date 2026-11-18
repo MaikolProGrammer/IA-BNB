@@ -24,6 +24,7 @@ import com.aibnb.backend.infrastructure.persistence.repository.TipoDocumentoRepo
 import com.aibnb.backend.infrastructure.persistence.repository.TipoInmuebleRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,6 +45,19 @@ public class DatabaseSeeder implements CommandLineRunner {
             "https://idtidfeeqduoxfminjbq.supabase.co/storage/v1/object/public/images/91041f22-5979-4e7d-8e87-1892dd28709e_web.webp";
     private static final String IMG_GARAGOA =
             "https://ovalens.app/assets/sample/sample-2.jpg";
+
+    // Galerías adicionales (Unsplash): interiores para el apartamento y paisajes/cabañas para las cabañas
+    private static final String IMG_HABITACION = "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=1200&q=80";
+    private static final String IMG_COCINA_ABIERTA = "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=1200&q=80";
+    private static final String IMG_LAGO_CABANA = "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1200&q=80";
+    private static final String IMG_MONTANAS = "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1200&q=80";
+    private static final String IMG_APTO_SALON = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&q=80";
+    private static final String IMG_APTO_SALA = "https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=1200&q=80";
+    private static final String IMG_APTO_COCINA = "https://images.unsplash.com/photo-1484154218962-a197022b5858?w=1200&q=80";
+    private static final String IMG_APTO_ESTAR = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200&q=80";
+    private static final String IMG_CABANA_ATARDECER = "https://images.unsplash.com/photo-1542718610-a1d656d1884c?w=1200&q=80";
+    private static final String IMG_CABANA_BOSQUE = "https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?w=1200&q=80";
+    private static final String IMG_CASA_ROJA = "https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=1200&q=80";
 
     private final CuentaUsuarioRepository cuentaUsuarioRepository;
     private final RolRepository rolRepository;
@@ -111,20 +125,38 @@ public class DatabaseSeeder implements CommandLineRunner {
         agregarContacto(giancarlo, "CORREO", "giancacola@gmail.com", false);
 
         // Cuenta secundaria de respaldo
-        crearArrendador(
+        Arrendador admin = crearArrendador(
                 "admin@system.com",
                 "Admin2026",
                 "ARRENDADOR",
                 "System",
                 "Administrator",
                 "1000000002",
-                null
+                "Gestiona apartamentos amoblados en la zona norte de Bogotá, ideales para estadías cortas y viajes de trabajo."
         );
+        agregarContacto(admin, "WHATSAPP", "300 111 22 33", true);
+        agregarContacto(admin, "CORREO", "admin@system.com", false);
+
+        // Segunda cuenta de prueba (user@system.com / User2026): dueña de una cabaña, para poder probar
+        // que un arrendador no puede editar los inmuebles de otro.
+        Arrendador usuarioPrueba = crearArrendador(
+                "user@system.com",
+                "User2026",
+                "ARRENDADOR",
+                "Standard",
+                "User",
+                "1000000003",
+                "Anfitrión de cabañas campestres cerca de Bogotá: chimenea, vistas a la montaña y mucha tranquilidad."
+        );
+        agregarContacto(usuarioPrueba, "TELEFONO", "300 123 45 67", true);
+        agregarContacto(usuarioPrueba, "WHATSAPP", "300 123 45 67", false);
+        agregarContacto(usuarioPrueba, "CORREO", "user@system.com", false);
 
         // Municipios sembrados por MaestrasSeeder desde los CSV oficiales del DANE
         Municipio ricaurte = municipioRepository.findByCodigoDane("25612").orElseThrow();
         Municipio aquitania = municipioRepository.findByCodigoDane("15047").orElseThrow();
         Municipio garagoa = municipioRepository.findByCodigoDane("15299").orElseThrow();
+        Municipio bogota = municipioRepository.findByCodigoDane("11001").orElseThrow();
 
         // 1. Rooftop Penthouse exclusivo en Ricaurte, Cundinamarca
         crearInmuebleConPublicacion(
@@ -135,7 +167,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                 "Rooftop Penthouse Exclusivo en Ricaurte",
                 "Exclusivo rooftop penthouse ubicado en una zona lujosa de Ricaurte, Cundinamarca. Cuenta con terraza privada, vista panorámica y acceso a piscina.",
                 new BigDecimal("420000.00"),
-                IMG_RICAURTE,
+                List.of(IMG_RICAURTE, IMG_HABITACION, IMG_COCINA_ABIERTA),
                 "PISCINA", "WIFI", "COCINA", "VISTA_PANORAMICA");
 
         // 2. Cabaña con chimenea en la Laguna de Tota, Boyacá
@@ -147,7 +179,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                 "Cabaña con Chimenea en la Laguna de Tota",
                 "Acogedora cabaña con chimenea ubicada en la Laguna de Tota, Boyacá. Rodeada de naturaleza y con vista directa al lago.",
                 new BigDecimal("195000.00"),
-                IMG_LAGUNA_TOTA,
+                List.of(IMG_LAGUNA_TOTA, IMG_LAGO_CABANA),
                 "CHIMENEA", "VISTA_PANORAMICA", "COCINA", "WIFI");
 
         // 3. Cabaña en Vereda La Valvanera, Garagoa, Boyacá
@@ -159,8 +191,31 @@ public class DatabaseSeeder implements CommandLineRunner {
                 "Cabaña en Vereda La Valvanera, Garagoa",
                 "Cabaña campestre ubicada en la vereda La Valvanera de Garagoa, Boyacá. Rodeada de montañas, naturaleza y paisajes tranquilos.",
                 new BigDecimal("165000.00"),
-                IMG_GARAGOA,
+                List.of(IMG_GARAGOA, IMG_MONTANAS),
                 "VISTA_PANORAMICA", "COCINA", "WIFI");
+
+        // 4. Inmuebles de las cuentas de prueba (Bogotá): apartamento de admin y cabaña de user
+        crearInmuebleConPublicacion(
+                admin, "APARTAMENTO", bogota,
+                "Bogotá, Colombia",
+                2, 1, 1, 1, new BigDecimal("45.0"),
+                new BigDecimal("4.711000"), new BigDecimal("-74.072100"),
+                "Apartamento Moderno Zona Norte",
+                "Estudio equipado cerca a centros comerciales.",
+                new BigDecimal("85500.00"),
+                List.of(IMG_APTO_SALON, IMG_APTO_SALA, IMG_APTO_COCINA, IMG_APTO_ESTAR),
+                "COCINA", "WIFI");
+
+        crearInmuebleConPublicacion(
+                usuarioPrueba, "CABANA", bogota,
+                "Bogotá, Colombia",
+                4, 2, 2, 1, new BigDecimal("70.0"),
+                new BigDecimal("4.609700"), new BigDecimal("-74.081700"),
+                "Cabaña Campestre en la Montaña",
+                "Hermosa cabaña con vista panorámica y chimenea.",
+                new BigDecimal("120000.00"),
+                List.of(IMG_CABANA_ATARDECER, IMG_CABANA_BOSQUE, IMG_CASA_ROJA),
+                "CHIMENEA", "VISTA_PANORAMICA");
     }
 
     private Arrendador crearArrendador(String correo, String contrasena, String rol,
@@ -196,7 +251,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                                              int camas, int banos, BigDecimal areaM2,
                                              BigDecimal latitud, BigDecimal longitud,
                                              String titulo, String descripcion, BigDecimal precioPorNoche,
-                                             String urlPortada, String... comodidades) {
+                                             List<String> imagenes, String... comodidades) {
         Inmueble inmueble = new Inmueble();
         inmueble.setArrendador(arrendador);
         inmueble.setTipoInmueble(tipoInmuebleRepository.findByCodigo(tipoCodigo).orElseThrow());
@@ -211,12 +266,15 @@ public class DatabaseSeeder implements CommandLineRunner {
         inmueble.setAreaM2(areaM2);
         inmuebleRepository.save(inmueble);
 
-        ImagenInmueble portada = new ImagenInmueble();
-        portada.setInmueble(inmueble);
-        portada.setUrl(urlPortada);
-        portada.setPosicion(1);
-        portada.setEsPortada(true);
-        imagenInmuebleRepository.save(portada);
+        // la primera imagen de la lista es la portada
+        for (int i = 0; i < imagenes.size(); i++) {
+            ImagenInmueble imagen = new ImagenInmueble();
+            imagen.setInmueble(inmueble);
+            imagen.setUrl(imagenes.get(i));
+            imagen.setPosicion(i + 1);
+            imagen.setEsPortada(i == 0);
+            imagenInmuebleRepository.save(imagen);
+        }
 
         for (String codigo : comodidades) {
             inmuebleComodidadRepository.save(new InmuebleComodidad(
