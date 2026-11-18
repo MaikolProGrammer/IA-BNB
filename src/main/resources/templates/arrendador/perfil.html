@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script th:src="@{/js/tailwind-config.js}"></script>
+  <title>Mi perfil · AI-BNB</title>
+</head>
+<body class="bg-background font-body-md text-on-surface antialiased">
+
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="w-full pt-20 bg-background">
+  <div class="max-w-4xl mx-auto px-space-lg py-space-lg flex flex-col gap-space-lg">
+
+    <div>
+      <h1 class="font-headline-md text-headline-md text-on-surface">Mi perfil</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Estos datos se muestran como información de contacto en tus publicaciones.</p>
+    </div>
+
+    <div th:if="${param.actualizado}" role="status" class="flex items-center gap-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed-variant px-space-md py-space-sm font-body-md text-body-md">
+      <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Perfil actualizado correctamente.
+    </div>
+    <div th:if="${errores != null and !#lists.isEmpty(errores)}" role="alert" class="rounded-lg border border-error/40 bg-error-container text-on-error-container px-space-md py-space-sm">
+      <p class="font-label-lg text-label-lg flex items-center gap-space-sm"><span class="material-symbols-outlined" aria-hidden="true">error</span>Revisa los siguientes datos:</p>
+      <ul class="list-disc pl-space-lg font-body-md text-body-md"><li th:each="e : ${errores}" th:text="${e}"></li></ul>
+    </div>
+
+    <!-- Datos personales -->
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/40 p-space-lg">
+      <div class="flex items-center gap-space-md mb-space-lg">
+        <img th:if="${perfil.urlFotoPerfil() != null}" th:src="${perfil.urlFotoPerfil()}" alt="Foto de perfil"
+             class="w-16 h-16 rounded-full object-cover border border-outline-variant/40"/>
+        <div th:if="${perfil.urlFotoPerfil() == null}" class="w-16 h-16 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-headline-sm text-headline-sm"
+             th:text="${#strings.toUpperCase(#strings.substring(perfil.nombres(),0,1))}">A</div>
+        <div>
+          <h2 class="font-headline-sm text-headline-sm" th:text="${perfil.nombres() + ' ' + perfil.apellidos()}">Nombre</h2>
+          <p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">mail</span><span th:text="${correo}">correo</span>
+          </p>
+        </div>
+      </div>
+
+      <form th:action="@{/arrendador/perfil}" method="post" class="flex flex-col gap-space-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+        <div class="flex flex-col gap-space-xs">
+          <label for="nombres" class="font-label-lg text-label-lg">Nombres</label>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">person</span>
+            <input id="nombres" name="nombres" type="text" required maxlength="100" autocomplete="given-name" th:value="${perfil.nombres()}" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+          </div>
+        </div>
+        <div class="flex flex-col gap-space-xs">
+          <label for="apellidos" class="font-label-lg text-label-lg">Apellidos</label>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">person</span>
+            <input id="apellidos" name="apellidos" type="text" required maxlength="100" autocomplete="family-name" th:value="${perfil.apellidos()}" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+          </div>
+        </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-space-md">
+          <div class="flex flex-col gap-space-xs sm:col-span-2">
+            <label for="tipoDocumentoId" class="font-label-lg text-label-lg">Tipo de documento</label>
+            <select id="tipoDocumentoId" name="tipoDocumentoId" class="w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40">
+              <option th:each="t : ${tiposDocumento}" th:value="${t.id()}" th:text="${t.nombre()}"
+                      th:selected="${perfil.tipoDocumento() != null and perfil.tipoDocumento().id() == t.id()}">Cédula de ciudadanía</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+        <div class="flex flex-col gap-space-xs">
+          <label for="numeroDocumento" class="font-label-lg text-label-lg">Número de documento</label>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">fingerprint</span>
+            <input id="numeroDocumento" name="numeroDocumento" type="text" required minlength="5" maxlength="30" autocomplete="off" th:value="${perfil.numeroDocumento()}" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+          </div>
+        </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-space-xs">
+          <label for="urlFotoPerfil" class="font-label-lg text-label-lg">Foto de perfil (URL)</label>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-space-md text-secondary select-none pointer-events-none text-body-lg" aria-hidden="true">image</span>
+            <input id="urlFotoPerfil" name="urlFotoPerfil" type="url" maxlength="500" placeholder="https://…" th:value="${perfil.urlFotoPerfil()}" class="w-full pl-11 pr-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-space-xs">
+          <label for="biografia" class="font-label-lg text-label-lg">Biografía</label>
+          <textarea id="biografia" name="biografia" rows="4" maxlength="1000" placeholder="Cuéntales a los visitantes quién eres"
+                    class="w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40" th:text="${perfil.biografia()}"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-space-sm pt-space-sm">
+          <a th:href="@{/arrendador/inmuebles}" class="px-space-lg py-space-sm rounded-lg border border-outline-variant/60 font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low transition-colors">Cancelar</a>
+          <button type="submit" class="px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors">Guardar cambios</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Medios de contacto -->
+    <section id="contactos" class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/40 p-space-lg scroll-mt-28">
+      <h2 class="font-headline-sm text-headline-sm">Medios de contacto</h2>
+      <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-md">Los visitantes los ven en el detalle de tus publicaciones. El principal aparece primero.</p>
+
+      <div th:if="${param.contactoGuardado}" role="status" class="flex items-center gap-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed-variant px-space-md py-space-sm mb-space-md font-body-md text-body-md">
+        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Medios de contacto actualizados.
+      </div>
+
+      <p th:if="${#lists.isEmpty(contactos)}" class="font-body-md text-body-md text-on-surface-variant mb-space-md">Aún no tienes medios de contacto.</p>
+
+      <ul th:if="${!#lists.isEmpty(contactos)}" class="flex flex-col divide-y divide-outline-variant/40 mb-space-md">
+        <li th:each="c : ${contactos}" class="py-space-sm">
+          <form th:action="@{/arrendador/perfil/contactos/{id}/actualizar(id=${c.id()})}" method="post"
+                class="grid grid-cols-1 sm:grid-cols-12 gap-space-sm items-center">
+            <select name="tipoContactoId" aria-label="Tipo de contacto" class="sm:col-span-3 w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40">
+              <option th:each="t : ${tiposContacto}" th:value="${t.id()}" th:text="${t.nombre()}"
+                      th:selected="${t.id() == c.tipoContacto().id()}">Teléfono</option>
+            </select>
+            <input name="valor" maxlength="255" required aria-label="Valor del contacto" th:value="${c.valor()}" class="sm:col-span-4 w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+            <div class="sm:col-span-5 flex flex-wrap items-center gap-space-xs sm:justify-end">
+              <span th:if="${c.esPrincipal()}" class="px-space-sm py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Principal</span>
+              <button type="submit" class="px-space-md py-space-xs rounded-lg border border-outline-variant/60 font-label-md text-label-md hover:bg-surface-container-low transition-colors">Guardar</button>
+              <button type="submit" th:if="${!c.esPrincipal()}" name="esPrincipal" value="true" class="px-space-md py-space-xs rounded-lg border border-outline-variant/60 font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low transition-colors">Hacer principal</button>
+              <button type="submit" formnovalidate th:formaction="@{/arrendador/perfil/contactos/{id}/eliminar(id=${c.id()})}"
+                      class="px-space-md py-space-xs rounded-lg font-label-md text-label-md text-error hover:bg-error-container/50 transition-colors">Quitar</button>
+            </div>
+          </form>
+        </li>
+      </ul>
+
+      <form th:action="@{/arrendador/perfil/contactos}" method="post"
+            class="grid grid-cols-1 sm:grid-cols-12 gap-space-sm items-center border-t border-outline-variant/40 pt-space-md">
+        <select name="tipoContactoId" aria-label="Tipo de contacto nuevo" class="sm:col-span-3 w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40">
+          <option th:each="t : ${tiposContacto}" th:value="${t.id()}" th:text="${t.nombre()}">Teléfono</option>
+        </select>
+        <input name="valor" maxlength="255" required placeholder="Teléfono, WhatsApp o correo" aria-label="Nuevo contacto" class="sm:col-span-4 w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-primary-container hover:bg-surface-container-low/40"/>
+        <div class="sm:col-span-5 flex items-center gap-space-md sm:justify-end">
+          <label class="flex items-center gap-space-xs font-body-md text-body-md cursor-pointer">
+            <input type="checkbox" name="esPrincipal" value="true" class="accent-primary-container"/>Principal
+          </label>
+          <button type="submit" class="px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors">Agregar</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

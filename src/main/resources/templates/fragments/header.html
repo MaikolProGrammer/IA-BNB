@@ -23,6 +23,7 @@
       </th:block>
       <th:block th:if="${usuarioActual != null}">
         <a th:href="@{/arrendador/inmuebles}" class="px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low transition-colors">Mis inmuebles</a>
+        <a th:href="@{/arrendador/perfil}" class="px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low transition-colors">Mi perfil</a>
         <a th:href="@{/inmuebles/nuevo}" class="px-space-md py-space-sm rounded-lg font-label-lg text-label-lg bg-primary-container text-on-primary hover:bg-primary transition-colors">Publicar inmueble</a>
         <!-- el cierre de sesión es POST (con token CSRF que th:action agrega solo) -->
         <form th:action="@{/logout}" method="post">
