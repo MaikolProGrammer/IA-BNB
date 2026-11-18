@@ -12,6 +12,9 @@ public interface PublicacionService {
     
     PublicacionRespuestaDto obtenerPorIdYArrendador(Long cuentaUsuarioId, Long publicacionId);
     
+    /** La publicación vigente de un inmueble propio, si tiene (vacío si no existe o es de otro arrendador). */
+    java.util.Optional<PublicacionRespuestaDto> obtenerPorInmueble(Long cuentaUsuarioId, Long inmuebleId);
+
     Page<PublicacionRespuestaDto> listarPorArrendador(Long cuentaUsuarioId, Pageable pageable);
     
     void eliminar(Long cuentaUsuarioId, Long publicacionId);

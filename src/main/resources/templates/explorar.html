@@ -135,9 +135,11 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-lg">
-          <!-- TODO: cuando exista la pantalla de detalle, envolver la tarjeta en <a th:href="@{/publicaciones/{id}(id=${p.id})}"> -->
-          <article th:each="p : ${resultados.content}"
-                   class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:shadow-md transition-shadow flex flex-col">
+          <!-- toda la tarjeta lleva al detalle de la publicación (pantalla pública) -->
+          <a th:each="p : ${resultados.content}" th:href="@{/publicaciones/{id}(id=${p.id})}"
+             th:attr="aria-label='Ver detalle de ' + ${p.titulo}"
+             class="block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container">
+          <article class="h-full bg-surface-container-lowest rounded-lg border border-outline-variant/40 overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:shadow-md transition-shadow flex flex-col">
             <div class="aspect-[4/3] bg-surface-container flex items-center justify-center overflow-hidden">
               <img th:if="${p.urlPortada != null}" th:src="${p.urlPortada}" th:alt="${p.titulo}" loading="lazy" class="w-full h-full object-cover"/>
               <span th:if="${p.urlPortada == null}" class="material-symbols-outlined text-outline" style="font-size:48px" aria-hidden="true">image</span>
@@ -158,6 +160,7 @@
               </p>
             </div>
           </article>
+          </a>
         </div>
 
         <!-- Paginación: conserva los filtros con ${qs} -->

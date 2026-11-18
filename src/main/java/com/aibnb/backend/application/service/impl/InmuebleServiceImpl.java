@@ -97,6 +97,13 @@ public class InmuebleServiceImpl implements InmuebleService {
 
     @Override
     @Transactional(readOnly = true)
+    public InmuebleRespuestaDto obtenerPropio(Long cuentaUsuarioId, Long inmuebleId) {
+        Arrendador arrendador = buscarArrendadorPorCuenta(cuentaUsuarioId);
+        return inmuebleMapper.toRespuestaDto(obtenerInmuebleValidado(inmuebleId, arrendador.getId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public InmuebleRespuestaDto obtenerPorId(Long inmuebleId) {
         Inmueble inmueble = inmuebleRepository.findById(inmuebleId)
                 .orElseThrow(() -> new RuntimeException("Inmueble no encontrado"));
@@ -122,9 +129,7 @@ public class InmuebleServiceImpl implements InmuebleService {
         inmueble.setAreaM2(dto.areaM2());
 
         if (dto.comodidadIds() != null) {
-            inmuebleComodidadRepository.deleteByInmuebleId(inmueble.getId());
-            List<InmuebleComodidad> nuevasComodidades = procesarComodidades(dto.comodidadIds(), inmueble);
-            inmuebleComodidadRepository.saveAll(nuevasComodidades);
+            sincronizarComodidades(inmueble, dto.comodidadIds());
         }
 
         Inmueble guardado = inmuebleRepository.save(inmueble);
@@ -150,11 +155,19 @@ public class InmuebleServiceImpl implements InmuebleService {
         Arrendador arrendador = buscarArrendadorPorCuenta(cuentaUsuarioId);
         Inmueble inmueble = obtenerInmuebleValidado(inmuebleId, arrendador.getId());
 
+        List<ImagenInmueble> existentes = imagenInmuebleRepository.findByInmuebleIdOrderByPosicionAsc(inmuebleId);
+        // la primera imagen siempre es la portada; si esta lo pide, deja de serlo la anterior
+        boolean portada = dto.esPortada() || existentes.isEmpty();
+        if (portada) {
+            existentes.forEach(i -> i.setEsPortada(false));
+            imagenInmuebleRepository.saveAll(existentes);
+        }
+
         ImagenInmueble imagen = new ImagenInmueble();
         imagen.setInmueble(inmueble);
         imagen.setUrl(dto.url());
         imagen.setPosicion(dto.posicion());
-        imagen.setEsPortada(dto.esPortada());
+        imagen.setEsPortada(portada);
 
         ImagenInmueble guardada = imagenInmuebleRepository.save(imagen);
         return inmuebleMapper.toImagenDto(guardada);
@@ -185,6 +198,32 @@ public class InmuebleServiceImpl implements InmuebleService {
                 .orElseThrow(() -> new RuntimeException("Imagen no encontrada en este inmueble"));
 
         imagenInmuebleRepository.delete(imagen);
+
+        // si se borró la portada, la primera imagen que quede pasa a serlo
+        if (imagen.isEsPortada()) {
+            imagenInmuebleRepository.findByInmuebleIdOrderByPosicionAsc(inmuebleId).stream()
+                    .filter(i -> !i.getId().equals(imagenId))
+                    .findFirst()
+                    .ifPresent(i -> {
+                        i.setEsPortada(true);
+                        imagenInmuebleRepository.save(i);
+                    });
+        }
+    }
+
+    @Override
+    @Transactional
+    public void establecerPortada(Long cuentaUsuarioId, Long inmuebleId, Long imagenId) {
+        Arrendador arrendador = buscarArrendadorPorCuenta(cuentaUsuarioId);
+        obtenerInmuebleValidado(inmuebleId, arrendador.getId());
+
+        // la imagen debe pertenecer a ESTE inmueble (evita usar el id de una imagen ajena)
+        imagenInmuebleRepository.findByIdAndInmuebleId(imagenId, inmuebleId)
+                .orElseThrow(() -> new RuntimeException("Imagen no encontrada en este inmueble"));
+
+        List<ImagenInmueble> imagenes = imagenInmuebleRepository.findByInmuebleIdOrderByPosicionAsc(inmuebleId);
+        imagenes.forEach(i -> i.setEsPortada(i.getId().equals(imagenId)));
+        imagenInmuebleRepository.saveAll(imagenes);
     }
 
     // --- Métodos Privados Auxiliares ---
@@ -207,6 +246,31 @@ public class InmuebleServiceImpl implements InmuebleService {
     private Inmueble obtenerInmuebleValidado(Long inmuebleId, Long arrendadorId) {
         return inmuebleRepository.findByIdAndArrendadorId(inmuebleId, arrendadorId)
                 .orElseThrow(() -> new RuntimeException("Inmueble no encontrado o no autorizado"));
+    }
+
+    /**
+     * Deja las comodidades del inmueble exactamente en {@code deseadas}: quita las que sobran y agrega las que
+     * faltan, tocando también la colección en memoria (borrar por consulta y volver a insertar dejaba
+     * instancias eliminadas dentro de la colección y el guardado fallaba).
+     */
+    private void sincronizarComodidades(Inmueble inmueble, Set<Long> deseadas) {
+        List<InmuebleComodidad> nuevas = procesarComodidades(deseadas, inmueble); // valida que existan
+        List<InmuebleComodidad> actuales = inmueble.getComodidades();
+
+        actuales.removeIf(ic -> {
+            boolean sobra = !deseadas.contains(ic.getComodidad().getId());
+            if (sobra) {
+                inmuebleComodidadRepository.delete(ic);
+            }
+            return sobra;
+        });
+
+        Set<Long> yaTiene = actuales.stream().map(ic -> ic.getComodidad().getId()).collect(Collectors.toSet());
+        for (InmuebleComodidad nueva : nuevas) {
+            if (!yaTiene.contains(nueva.getComodidad().getId())) {
+                actuales.add(inmuebleComodidadRepository.save(nueva));
+            }
+        }
     }
 
     private List<InmuebleComodidad> procesarComodidades(Set<Long> comodidadIds, Inmueble inmueble) {

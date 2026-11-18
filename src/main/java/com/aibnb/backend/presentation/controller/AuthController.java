@@ -8,6 +8,8 @@ import com.aibnb.backend.application.service.CatalogoService;
 import com.aibnb.backend.presentation.form.RegistroForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,9 +36,12 @@ public class AuthController {
         this.catalogoService = catalogoService;
     }
 
+    /** Solo muestra el formulario; el POST /login lo procesa Spring Security (ver SecurityConfig). */
     @GetMapping("/login")
-    public String login() {
-        return "login"; // templates/login.html
+    public String login(Authentication autenticacion) {
+        boolean yaAutenticado = autenticacion != null && autenticacion.isAuthenticated()
+                && !(autenticacion instanceof AnonymousAuthenticationToken);
+        return yaAutenticado ? "redirect:/arrendador/inmuebles" : "login"; // templates/login.html
     }
 
     @GetMapping("/register")

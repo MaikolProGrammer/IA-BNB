@@ -11,6 +11,8 @@ import com.aibnb.backend.infrastructure.persistence.repository.PublicacionReposi
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import com.aibnb.backend.infrastructure.persistence.repository.ArrendadorRepository;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,13 +26,16 @@ public class PublicacionServiceImpl implements PublicacionService {
     private final PublicacionRepository publicacionRepository;
     private final InmuebleRepository inmuebleRepository;
     private final PublicacionMapper publicacionMapper;
+    private final ArrendadorRepository arrendadorRepository;
 
     public PublicacionServiceImpl(PublicacionRepository publicacionRepository,
             InmuebleRepository inmuebleRepository,
-            PublicacionMapper publicacionMapper) {
+            PublicacionMapper publicacionMapper,
+            ArrendadorRepository arrendadorRepository) {
         this.publicacionRepository = publicacionRepository;
         this.inmuebleRepository = inmuebleRepository;
         this.publicacionMapper = publicacionMapper;
+        this.arrendadorRepository = arrendadorRepository;
     }
 
     @Override
@@ -40,12 +45,12 @@ public class PublicacionServiceImpl implements PublicacionService {
         Inmueble inmueble = inmuebleRepository.findById(dto.inmuebleId())
                 .orElseThrow(() -> new RuntimeException("Inmueble no encontrado"));
 
-        if (!inmueble.getArrendador().getId().equals(cuentaUsuarioId) || inmueble.getEliminadoEn() != null) {
+        if (!inmueble.getArrendador().getId().equals(arrendadorIdDe(cuentaUsuarioId)) || inmueble.getEliminadoEn() != null) {
             throw new RuntimeException("Inmueble no encontrado o no autorizado");
         }
 
-        boolean yaTienePublicacion = publicacionRepository.findAll().stream()
-                .anyMatch(p -> p.getInmueble().getId().equals(inmueble.getId()) && p.getEliminadoEn() == null);
+        boolean yaTienePublicacion = publicacionRepository.findByInmuebleId(inmueble.getId()).stream()
+                .anyMatch(p -> p.getEliminadoEn() == null);
 
         if (yaTienePublicacion) {
             throw new RuntimeException("Este inmueble ya tiene una publicación asociada.");
@@ -85,10 +90,22 @@ public class PublicacionServiceImpl implements PublicacionService {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<PublicacionRespuestaDto> obtenerPorInmueble(Long cuentaUsuarioId, Long inmuebleId) {
+        Long arrendadorId = arrendadorIdDe(cuentaUsuarioId);
+        return publicacionRepository.findByInmuebleId(inmuebleId).stream()
+                .filter(p -> p.getEliminadoEn() == null)
+                .filter(p -> p.getInmueble().getArrendador().getId().equals(arrendadorId))
+                .findFirst()
+                .map(publicacionMapper::toRespuestaDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<PublicacionRespuestaDto> listarPorArrendador(Long cuentaUsuarioId, Pageable pageable) {
 
+        Long arrendadorId = arrendadorIdDe(cuentaUsuarioId);
         List<PublicacionRespuestaDto> lista = publicacionRepository.findAll().stream()
-                .filter(p -> p.getInmueble().getArrendador().getId().equals(cuentaUsuarioId))
+                .filter(p -> p.getInmueble().getArrendador().getId().equals(arrendadorId))
                 .filter(p -> p.getEliminadoEn() == null)
                 .map(publicacionMapper::toRespuestaDto)
                 .collect(Collectors.toList());
@@ -140,11 +157,22 @@ public class PublicacionServiceImpl implements PublicacionService {
     // Métodos Auxiliares
     // =================================================================================
 
+    /**
+     * Los métodos públicos reciben el id de la CUENTA autenticada; la propiedad se valida contra el
+     * arrendador de esa cuenta. (Antes se comparaba el id de cuenta con el id de arrendador, que solo
+     * coinciden por casualidad.)
+     */
+    private Long arrendadorIdDe(Long cuentaUsuarioId) {
+        return arrendadorRepository.findByCuentaUsuarioId(cuentaUsuarioId)
+                .orElseThrow(() -> new RuntimeException("Perfil de arrendador no encontrado"))
+                .getId();
+    }
+
     private Publicacion obtenerPublicacionValidada(Long cuentaUsuarioId, Long publicacionId) {
         Publicacion publicacion = publicacionRepository.findById(publicacionId)
                 .orElseThrow(() -> new RuntimeException("Publicación no encontrada"));
 
-        if (!publicacion.getInmueble().getArrendador().getId().equals(cuentaUsuarioId)
+        if (!publicacion.getInmueble().getArrendador().getId().equals(arrendadorIdDe(cuentaUsuarioId))
                 || publicacion.getEliminadoEn() != null) {
             throw new RuntimeException("Publicación no encontrada o no autorizada");
         }

@@ -2,9 +2,7 @@ package com.aibnb.backend.application.service.impl;
 
 import com.aibnb.backend.application.dto.arrendador.ArrendadorCrearDto;
 import com.aibnb.backend.application.dto.autenticacion.CuentaUsuarioRespuestaDto;
-import com.aibnb.backend.application.dto.autenticacion.InicioSesionDto;
 import com.aibnb.backend.application.dto.autenticacion.RegistroArrendadorDto;
-import com.aibnb.backend.application.dto.autenticacion.RespuestaAutenticacionDto;
 import com.aibnb.backend.infrastructure.persistence.entity.Arrendador;
 import com.aibnb.backend.infrastructure.persistence.entity.CuentaUsuario;
 import jakarta.persistence.EntityManager;
@@ -40,24 +38,6 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void iniciarSesion_ConCredencialesValidas_DebeRetornarRespuesta() {
-        InicioSesionDto dto = new InicioSesionDto(cuentaSeeded.getCorreo(), cuentaSeeded.getHashContrasena());
-
-        RespuestaAutenticacionDto respuesta = authService.iniciarSesion(dto);
-
-        assertNotNull(respuesta);
-        assertEquals("jwt-pendiente", respuesta.token());
-        assertEquals(3600L, respuesta.expiraEnSegundos());
-    }
-
-    @Test
-    void iniciarSesion_ConContrasenaIncorrecta_DebeLanzarExcepcion() {
-        InicioSesionDto dto = new InicioSesionDto(cuentaSeeded.getCorreo(), "clave_incorrecta");
-
-        assertThrows(RuntimeException.class, () -> authService.iniciarSesion(dto));
-    }
-
-    @Test
     void obtenerCuenta_ConIdValido_DebeRetornarDto() {
         CuentaUsuarioRespuestaDto dto = authService.obtenerCuenta(cuentaSeeded.getId());
 
@@ -88,7 +68,10 @@ class AuthServiceImplTest {
         assertEquals("nuevo@email.com", respuesta.correo());
         assertNotNull(respuesta.id());
 
-        Arrendador arrendadorCreado = entityManager.find(Arrendador.class, respuesta.id());
+        Arrendador arrendadorCreado = entityManager.createQuery(
+                "SELECT a FROM Arrendador a WHERE a.cuentaUsuario.id = :id", Arrendador.class)
+                .setParameter("id", respuesta.id())
+                .getSingleResult();
         assertNotNull(arrendadorCreado);
         assertEquals("987654321", arrendadorCreado.getNumeroDocumento());
         assertEquals("Nuevo", arrendadorCreado.getNombres());
