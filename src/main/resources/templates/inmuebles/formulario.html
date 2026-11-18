@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${modoEdicion ? 'Editar Inmueble | AI-BNB' : 'Registrar Inmueble y Publicación | AI-BNB'}">
+        Gestión de Inmueble | AI-BNB
+    </title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #mapaSelector { height: 320px; width: 100%; border-radius: 0.75rem; cursor: crosshair; }
+    </style>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/publicaciones}">AI-BNB</a>
+        <div class="ms-auto d-flex gap-2">
+            <a class="btn btn-outline-light btn-sm" th:href="@{/publicaciones}">Catálogo Público</a>
+            <form th:action="@{/auth/logout}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-danger btn-sm">Cerrar Sesión</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-10">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="h3 fw-bold mb-0"
+                    th:text="${modoEdicion ? 'Editar Inmueble #' + inmueble.id() : 'Registrar Nuevo Inmueble'}">
+                    Registrar Inmueble
+                </h1>
+            </div>
+
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+            <div th:if="${param.creado}" class="alert alert-success">
+                Inmueble registrado correctamente.
+            </div>
+            <div th:if="${param.actualizado}" class="alert alert-success">
+                Cambios guardados exitosamente.
+            </div>
+
+            <form th:action="${modoEdicion ? '/inmuebles/' + inmueble.id() + '/editar' : '/inmuebles/nuevo'}"
+                  method="post">
+
+                <!-- 1. Clasificación y Ubicación -->
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-3">1. Tipo de Inmueble y Ubicación Geográfica</h2>
+                        <div class="row g-3">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold">Tipo de Inmueble</label>
+                                <select name="tipoInmuebleId" class="form-select" required>
+                                    <option th:each="tipo : ${tiposInmueble}"
+                                            th:value="${tipo.id()}"
+                                            th:text="${tipo.nombre()}"
+                                            th:selected="${modoEdicion and inmueble.tipoInmueble() != null and inmueble.tipoInmueble().id() == tipo.id()}">
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold">Departamento</label>
+                                <select id="departamentoSelect" class="form-select" required>
+                                    <option th:each="dep : ${departamentos}"
+                                            th:value="${dep.id()}"
+                                            th:text="${dep.nombre()}"
+                                            th:selected="${modoEdicion and inmueble.municipio() != null and inmueble.municipio().departamento().id() == dep.id()}">
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold">Municipio</label>
+                                <select id="municipioSelect" name="municipioId" class="form-select" required>
+                                    <option th:each="mun : ${municipios}"
+                                            th:value="${mun.id()}"
+                                            th:text="${mun.nombre()}"
+                                            th:selected="${modoEdicion and inmueble.municipio() != null and inmueble.municipio().id() == mun.id()}">
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Dirección exacta / Referencia</label>
+                                <input type="text" name="direccion" class="form-control"
+                                       placeholder="Ej. Calle 45 # 19-20, Barrio Palermo"
+                                       th:value="${modoEdicion ? inmueble.direccion() : ''}" required>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">
+                                    Selecciona la ubicación en el mapa (haz clic o arrastra el marcador)
+                                </label>
+                                <div id="mapaSelector" class="mb-2"></div>
+                            </div>
+
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label small fw-semibold">Latitud</label>
+                                <input type="number" step="0.000001" id="latitudInput" name="latitud"
+                                       class="form-control"
+                                       th:value="${modoEdicion ? inmueble.latitud() : 4.609710}" required>
+                            </div>
+
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label small fw-semibold">Longitud</label>
+                                <input type="number" step="0.000001" id="longitudInput" name="longitud"
+                                       class="form-control"
+                                       th:value="${modoEdicion ? inmueble.longitud() : -74.081750}" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Capacidad y Dimensiones -->
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-3">2. Capacidad y Distribución</h2>
+                        <div class="row g-3">
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small fw-semibold">Máx. Huéspedes</label>
+                                <input type="number" min="1" name="maxHuespedes" class="form-control"
+                                       th:value="${modoEdicion ? inmueble.maxHuespedes() : 2}" required>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small fw-semibold">Habitaciones</label>
+                                <input type="number" min="1" name="habitaciones" class="form-control"
+                                       th:value="${modoEdicion ? inmueble.habitaciones() : 1}" required>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small fw-semibold">Camas</label>
+                                <input type="number" min="1" name="camas" class="form-control"
+                                       th:value="${modoEdicion ? inmueble.camas() : 1}" required>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small fw-semibold">Baños</label>
+                                <input type="number" min="1" name="banos" class="form-control"
+                                       th:value="${modoEdicion ? inmueble.banos() : 1}" required>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold">Área (m²)</label>
+                                <input type="number" step="0.1" min="5" name="areaM2" class="form-control"
+                                       th:value="${modoEdicion ? inmueble.areaM2() : 45.0}" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Comodidades -->
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-3">3. Comodidades del Inmueble</h2>
+                        <div class="row g-2">
+                            <div class="col-6 col-sm-4 col-md-3" th:each="com : ${comodidades}">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="comodidadIds"
+                                           th:id="${'com_' + com.id()}"
+                                           th:value="${com.id()}"
+                                           th:checked="${modoEdicion and comodidadesSeleccionadas != null and comodidadesSeleccionadas.contains(com.id())}">
+                                    <label class="form-check-label small"
+                                           th:for="${'com_' + com.id()}"
+                                           th:text="${com.nombre()}">WiFi</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Imágenes del Inmueble -->
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-3">4. Galería de Imágenes (URLs)</h2>
+
+                        <!-- En modo creación: hasta 3 URLs iniciales -->
+                        <div th:if="${!modoEdicion}" class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Imagen de portada (URL principal)</label>
+                                <input type="url" name="urlsImagenes" class="form-control"
+                                       placeholder="https://images.unsplash.com/photo-..." required>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small fw-semibold">Imagen adicional 2 (opcional)</label>
+                                <input type="url" name="urlsImagenes" class="form-control"
+                                       placeholder="https://images.unsplash.com/photo-...">
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small fw-semibold">Imagen adicional 3 (opcional)</label>
+                                <input type="url" name="urlsImagenes" class="form-control"
+                                       placeholder="https://images.unsplash.com/photo-...">
+                            </div>
+                        </div>
+
+                        <!-- En modo edición: mostrar actuales y agregar nueva -->
+                        <div th:if="${modoEdicion}">
+                            <div class="row g-2 mb-3" th:if="${!#lists.isEmpty(inmueble.imagenes())}">
+                                <div class="col-6 col-md-4" th:each="img : ${inmueble.imagenes()}">
+                                    <div class="border rounded-3 p-2 bg-white">
+                                        <img th:src="${img.url()}" class="img-fluid rounded mb-1"
+                                             style="height: 110px; width: 100%; object-fit: cover;" alt="Foto">
+                                        <span th:if="${img.esPortada()}" class="badge bg-primary">Portada</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row g-2 align-items-end">
+                                <div class="col-12 col-md-8">
+                                    <label class="form-label small fw-semibold">Agregar nueva imagen (URL)</label>
+                                    <input type="url" name="nuevaUrlImagen" class="form-control"
+                                           placeholder="https://images.unsplash.com/photo-...">
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="nuevaImagenPortada"
+                                               name="nuevaImagenPortada" value="true">
+                                        <label class="form-check-label small" for="nuevaImagenPortada">
+                                            Marcar como portada
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Datos de la Publicación (en creación) -->
+                <div th:if="${!modoEdicion}" class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-4">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="crearPublicacionCheck"
+                                   name="crearPublicacion" value="true" checked>
+                            <label class="form-check-label fw-bold" for="crearPublicacionCheck">
+                                5. Crear y publicar anuncio en el catálogo inmediatamente
+                            </label>
+                        </div>
+
+                        <div id="bloquePublicacion" class="row g-3">
+                            <div class="col-12 col-md-8">
+                                <label class="form-label small fw-semibold">Título del anuncio</label>
+                                <input type="text" name="tituloPublicacion" class="form-control"
+                                       placeholder="Ej. Apartamento moderno cerca a la Universidad Nacional">
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small fw-semibold">Precio por noche</label>
+                                <input type="number" step="1000" min="10000" name="precioPorNoche"
+                                       class="form-control" value="120000">
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small fw-semibold">Moneda</label>
+                                <select name="moneda" class="form-select">
+                                    <option value="COP" selected>COP</option>
+                                    <option value="USD">USD</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-8">
+                                <label class="form-label small fw-semibold">Descripción detallada</label>
+                                <textarea name="descripcionPublicacion" rows="3" class="form-control"
+                                          placeholder="Describe las reglas, cercanía a transporte, ambiente y ventajas..."></textarea>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold">Estado inicial de la publicación</label>
+                                <select name="estadoPublicacion" class="form-select">
+                                    <option th:each="est : ${estadosPublicacion}"
+                                            th:value="${est}"
+                                            th:text="${est}"></option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a th:href="@{/publicaciones}" class="btn btn-outline-secondary px-4">Cancelar</a>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4"
+                            th:text="${modoEdicion ? 'Guardar Cambios' : 'Guardar Inmueble y Publicación'}">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const latInput = document.getElementById('latitudInput');
+    const lngInput = document.getElementById('longitudInput');
+    const initialLat = parseFloat(latInput.value) || 4.609710;
+    const initialLng = parseFloat(lngInput.value) || -74.081750;
+
+    const map = L.map('mapaSelector').setView([initialLat, initialLng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const marker = L.marker([initialLat, initialLng], { draggable: true }).addTo(map);
+
+    function actualizarInputs(latlng) {
+        latInput.value = latlng.lat.toFixed(6);
+        lngInput.value = latlng.lng.toFixed(6);
+    }
+
+    map.on('click', function (e) {
+        marker.setLatLng(e.latlng);
+        actualizarInputs(e.latlng);
+    });
+
+    marker.on('dragend', function () {
+        actualizarInputs(marker.getLatLng());
+    });
+
+    // Carga dinámica de municipios al cambiar de departamento
+    const depSelect = document.getElementById('departamentoSelect');
+    const munSelect = document.getElementById('municipioSelect');
+
+    depSelect.addEventListener('change', async function () {
+        const depId = this.value;
+        const resp = await fetch(`/inmuebles/municipios?departamentoId=${depId}`);
+        if (resp.ok) {
+            const municipios = await resp.json();
+            munSelect.innerHTML = '';
+            municipios.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.textContent = m.nombre;
+                munSelect.appendChild(opt);
+            });
+        }
+    });
+</script>
+</body>
+</html>
