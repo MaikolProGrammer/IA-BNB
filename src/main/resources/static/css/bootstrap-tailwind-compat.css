@@ -1,0 +1,5 @@
+/* Algunas pantallas aún mezclan Bootstrap con Tailwind. Bootstrap define .bg-primary/.text-primary con
+   !important y pisa los colores del header y footer compartidos (que usan los tokens de Verdant Haven),
+   así que se restauran aquí. Se puede borrar cuando esas pantallas pasen completamente a Tailwind. */
+header .bg-primary, footer .bg-primary { background-color: #00352f !important; }
+header .text-primary, footer .text-primary { color: #00352f !important; }
