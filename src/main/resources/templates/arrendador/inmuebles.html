@@ -26,12 +26,11 @@
           Supervisa tus publicaciones, pausa o reactiva las que quieras y mantén el control de tu portafolio.
         </p>
       </div>
-      <!-- TODO: habilitar cuando exista la pantalla/flujo de crear inmueble -->
-      <button type="button" disabled aria-disabled="true" title="Próximamente"
-              class="flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg opacity-60 cursor-not-allowed">
+      <a th:href="@{/inmuebles/nuevo}"
+         class="flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors">
         <span class="material-symbols-outlined text-body-lg" aria-hidden="true">add</span>
         Agregar nuevo inmueble
-      </button>
+      </a>
     </div>
 
     <!-- Mensajes -->
@@ -139,6 +138,12 @@
               </td>
               <td class="px-space-lg py-space-md">
                 <div class="flex items-center justify-end gap-space-xs">
+                  <!-- Editar el inmueble y su anuncio -->
+                  <a th:href="@{/inmuebles/{id}/editar(id=${f.inmuebleId})}"
+                     class="p-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
+                     title="Editar inmueble" aria-label="Editar inmueble">
+                    <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                  </a>
                   <!-- Pausar / activar -->
                   <form th:action="@{/arrendador/inmuebles/{id}/estado(id=${f.publicacionId})}" method="post">
                     <input type="hidden" name="nuevoEstado" th:value="${f.estado.name() == 'PUBLICADA'} ? 'PAUSADA' : 'PUBLICADA'"/>

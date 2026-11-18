@@ -42,7 +42,7 @@ public class ArrendadorInmueblesController {
     }
 
     /** Fila de la tabla: publicación + datos de su inmueble. */
-    public record Fila(Long publicacionId, String titulo, String tipo, String ubicacion, String direccion,
+    public record Fila(Long publicacionId, Long inmuebleId, String titulo, String tipo, String ubicacion, String direccion,
                        BigDecimal precio, String moneda, EstadoPublicacion estado, String urlPortada) {
     }
 
@@ -137,7 +137,7 @@ public class ArrendadorInmueblesController {
                 .map(ImagenInmuebleRespuestaDto::url)
                 .findFirst().orElse(null);
         String ubicacion = inm.municipio().nombre() + ", " + inm.municipio().departamento().nombre();
-        return new Fila(p.id(), p.titulo(), inm.tipoInmueble().nombre(), ubicacion, inm.direccion(),
+        return new Fila(p.id(), p.inmuebleId(), p.titulo(), inm.tipoInmueble().nombre(), ubicacion, inm.direccion(),
                 p.precioPorNoche(), p.moneda(), p.estado(), portada);
     }
 

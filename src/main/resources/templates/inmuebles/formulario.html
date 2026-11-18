@@ -7,27 +7,25 @@
         Gestión de Inmueble | AI-BNB
     </title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Tailwind + fuentes: los usa el header compartido con el catálogo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script th:src="@{/js/tailwind-config.js}"></script>
+    <link rel="stylesheet" th:href="@{/css/bootstrap-tailwind-compat.css}">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         #mapaSelector { height: 320px; width: 100%; border-radius: 0.75rem; cursor: crosshair; }
     </style>
 </head>
-<body class="bg-light">
+<body class="bg-background font-body-md text-on-surface antialiased">
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
-    <div class="container">
-        <a class="navbar-brand fw-bold" th:href="@{/}">AI-BNB</a>
-        <div class="ms-auto d-flex gap-2">
-            <a class="btn btn-outline-light btn-sm" th:href="@{/explorar}">Catálogo Público</a>
-            <a class="btn btn-outline-light btn-sm" th:href="@{/arrendador/inmuebles}">Mis inmuebles</a>
-            <form th:action="@{/logout}" method="post" class="d-inline">
-                <button type="submit" class="btn btn-danger btn-sm">Cerrar Sesión</button>
-            </form>
-        </div>
-    </div>
-</nav>
+<header th:replace="~{fragments/header :: header}"></header>
 
-<main class="container py-4">
+<!-- el padding superior compensa el header fijo (5rem) -->
+<main class="container pb-4" style="max-width: 80rem; padding: 6.5rem 1.5rem 1.5rem;">
     <div class="row justify-content-center">
         <div class="col-12 col-lg-10">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -38,6 +36,14 @@
             </div>
 
             <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+            <div th:if="${param.error}" class="alert alert-danger">No pudimos completar la operación.</div>
+            <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+            <div th:if="${errores != null and !#lists.isEmpty(errores)}" class="alert alert-danger" role="alert">
+                <p class="fw-semibold mb-1">Revisa los siguientes datos:</p>
+                <ul class="mb-0 ps-3">
+                    <li th:each="e : ${errores}" th:text="${e}"></li>
+                </ul>
+            </div>
             <div th:if="${param.creado}" class="alert alert-success">
                 Inmueble registrado correctamente.
             </div>
@@ -45,8 +51,8 @@
                 Cambios guardados exitosamente.
             </div>
 
-            <form th:action="${modoEdicion ? '/inmuebles/' + inmueble.id() + '/editar' : '/inmuebles/nuevo'}"
-                  method="post">
+            <form th:action="${modoEdicion} ? @{/inmuebles/{id}/editar(id=${inmueble.id()})} : @{/inmuebles/nuevo}"
+                  method="post" id="formInmueble">
 
                 <!-- 1. Clasificación y Ubicación -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
@@ -104,14 +110,14 @@
                                 <label class="form-label small fw-semibold">Latitud</label>
                                 <input type="number" step="0.000001" id="latitudInput" name="latitud"
                                        class="form-control"
-                                       th:value="${modoEdicion ? inmueble.latitud() : 4.609710}" required>
+                                       th:value="${modoEdicion ? inmueble.latitud() : 4.609710}" th:required="${!modoEdicion}">
                             </div>
 
                             <div class="col-12 col-sm-6">
                                 <label class="form-label small fw-semibold">Longitud</label>
                                 <input type="number" step="0.000001" id="longitudInput" name="longitud"
                                        class="form-control"
-                                       th:value="${modoEdicion ? inmueble.longitud() : -74.081750}" required>
+                                       th:value="${modoEdicion ? inmueble.longitud() : -74.081750}" th:required="${!modoEdicion}">
                             </div>
                         </div>
                     </div>
@@ -144,8 +150,8 @@
                             </div>
                             <div class="col-12 col-md-4">
                                 <label class="form-label small fw-semibold">Área (m²)</label>
-                                <input type="number" step="0.1" min="5" name="areaM2" class="form-control"
-                                       th:value="${modoEdicion ? inmueble.areaM2() : 45.0}" required>
+                                <input type="number" step="any" min="0.01" name="areaM2" class="form-control"
+                                       th:value="${modoEdicion ? inmueble.areaM2() : 45.0}" th:required="${!modoEdicion}">
                             </div>
                         </div>
                     </div>
@@ -154,6 +160,8 @@
                 <!-- 3. Comodidades -->
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
                     <div class="card-body p-4">
+                        <!-- edición con semántica PATCH: sin este marcador, no enviar comodidades = no tocarlas -->
+                        <input type="hidden" name="_comodidades" value="1">
                         <h2 class="h5 fw-bold mb-3">3. Comodidades del Inmueble</h2>
                         <div class="row g-2">
                             <div class="col-6 col-sm-4 col-md-3" th:each="com : ${comodidades}">
@@ -195,21 +203,33 @@
                             </div>
                         </div>
 
-                        <!-- En modo edición: mostrar actuales y agregar nueva -->
+                        <!-- En modo edición: gestionar las actuales y agregar nuevas.
+                             Los botones usan form="..." para enviar los formularios de abajo (no se anidan formularios). -->
                         <div th:if="${modoEdicion}">
-                            <div class="row g-2 mb-3" th:if="${!#lists.isEmpty(inmueble.imagenes())}">
-                                <div class="col-6 col-md-4" th:each="img : ${inmueble.imagenes()}">
-                                    <div class="border rounded-3 p-2 bg-white">
-                                        <img th:src="${img.url()}" class="img-fluid rounded mb-1"
-                                             style="height: 110px; width: 100%; object-fit: cover;" alt="Foto">
-                                        <span th:if="${img.esPortada()}" class="badge bg-primary">Portada</span>
+                            <p class="text-muted small" th:if="${#lists.isEmpty(imagenes)}">Este inmueble aún no tiene imágenes.</p>
+                            <div class="row g-2 mb-3" th:if="${!#lists.isEmpty(imagenes)}">
+                                <div class="col-6 col-md-4" th:each="img : ${imagenes}">
+                                    <div class="border rounded-3 p-2 bg-white h-100 d-flex flex-column gap-2">
+                                        <img th:src="${img.url()}" class="img-fluid rounded"
+                                             style="height: 110px; width: 100%; object-fit: cover;" alt="Foto del inmueble">
+                                        <span th:if="${img.esPortada()}" class="badge text-bg-success align-self-start">Portada</span>
+                                        <div class="d-flex gap-1 mt-auto">
+                                            <button type="submit" th:if="${!img.esPortada()}"
+                                                    th:attr="form=${'portada-' + img.id()}"
+                                                    class="btn btn-outline-secondary btn-sm flex-fill">Hacer portada</button>
+                                            <button type="submit" th:attr="form=${'eliminar-' + img.id()}"
+                                                    class="btn btn-outline-danger btn-sm flex-fill">Quitar</button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
+                            <p class="text-muted small" th:if="${!#lists.isEmpty(imagenes)}">
+                                Quitar o cambiar la portada recarga la página: guarda antes los demás cambios.
+                            </p>
                             <div class="row g-2 align-items-end">
                                 <div class="col-12 col-md-8">
                                     <label class="form-label small fw-semibold">Agregar nueva imagen (URL)</label>
-                                    <input type="url" name="nuevaUrlImagen" class="form-control"
+                                    <input type="url" name="nuevaUrlImagen" class="form-control" maxlength="500"
                                            placeholder="https://images.unsplash.com/photo-...">
                                 </div>
                                 <div class="col-12 col-md-4">
@@ -245,7 +265,7 @@
                             </div>
                             <div class="col-6 col-md-2">
                                 <label class="form-label small fw-semibold">Precio por noche</label>
-                                <input type="number" step="1000" min="10000" name="precioPorNoche"
+                                <input type="number" step="any" min="0.01" name="precioPorNoche"
                                        class="form-control" value="120000">
                             </div>
                             <div class="col-6 col-md-2">
@@ -272,6 +292,57 @@
                     </div>
                 </div>
 
+                <!-- 5. Publicación (en edición): se edita la existente o se puede crear si el inmueble no tiene -->
+                <div th:if="${modoEdicion}" class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-3">5. Anuncio en el catálogo</h2>
+
+                        <div th:if="${publicacion == null}" class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="publicarCheck" name="publicar" value="true">
+                            <label class="form-check-label fw-semibold" for="publicarCheck">
+                                Este inmueble aún no tiene anuncio. Crear uno ahora
+                            </label>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-8">
+                                <label class="form-label small fw-semibold">Título del anuncio</label>
+                                <input type="text" name="tituloPublicacion" class="form-control" maxlength="200"
+                                       th:value="${publicacion != null ? publicacion.titulo() : ''}"
+                                       th:required="${publicacion != null}">
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small fw-semibold">Precio por noche</label>
+                                <input type="number" step="any" min="0.01" name="precioPorNoche" class="form-control"
+                                       th:value="${publicacion != null ? publicacion.precioPorNoche() : 120000}"
+                                       th:required="${publicacion != null}">
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small fw-semibold">Moneda</label>
+                                <select name="moneda" class="form-select">
+                                    <option value="COP" th:selected="${publicacion == null or publicacion.moneda() == 'COP'}">COP</option>
+                                    <option value="USD" th:selected="${publicacion != null and publicacion.moneda() == 'USD'}">USD</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-8">
+                                <label class="form-label small fw-semibold">Descripción detallada</label>
+                                <textarea name="descripcionPublicacion" rows="4" class="form-control"
+                                          th:text="${publicacion != null ? publicacion.descripcion() : ''}"
+                                          th:required="${publicacion != null}"></textarea>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold">Estado del anuncio</label>
+                                <select name="estadoPublicacion" class="form-select">
+                                    <option th:each="est : ${estadosPublicacion}" th:value="${est}"
+                                            th:text="${#strings.capitalize(#strings.toLowerCase(est))}"
+                                            th:selected="${publicacion != null ? publicacion.estado() == est : est.name() == 'BORRADOR'}"></option>
+                                </select>
+                                <div class="form-text">Solo los anuncios <strong>publicados</strong> aparecen en el catálogo.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="d-flex justify-content-end gap-2">
                     <a th:href="@{/arrendador/inmuebles}" class="btn btn-outline-secondary px-4">Cancelar</a>
                     <button type="submit" class="btn btn-primary fw-semibold px-4"
@@ -280,6 +351,16 @@
                     </button>
                 </div>
             </form>
+
+            <!-- Formularios de acciones sobre imágenes (los botones de arriba los referencian con form="...") -->
+            <th:block th:if="${modoEdicion}">
+                <th:block th:each="img : ${imagenes}">
+                    <form th:id="${'portada-' + img.id()}" method="post"
+                          th:action="@{/inmuebles/{id}/imagenes/{img}/portada(id=${inmueble.id()}, img=${img.id()})}"></form>
+                    <form th:id="${'eliminar-' + img.id()}" method="post"
+                          th:action="@{/inmuebles/{id}/imagenes/{img}/eliminar(id=${inmueble.id()}, img=${img.id()})}"></form>
+                </th:block>
+            </th:block>
         </div>
     </div>
 </main>
