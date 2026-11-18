@@ -69,6 +69,11 @@ class EdicionInmuebleIntegrationTest {
         delUsuario = inmuebleDe("user@system.com");
         cuentaAdmin = cuentas.findByCorreo("admin@system.com").orElseThrow().getId();
         cuentaUsuario = cuentas.findByCorreo("user@system.com").orElseThrow().getId();
+        // los tests de imágenes parten de un inmueble sin imágenes, sin depender de las que siembre el seeder
+        imagenes.deleteAll(imagenes.findByInmuebleIdOrderByPosicionAsc(delAdmin.getId()));
+        imagenes.deleteAll(imagenes.findByInmuebleIdOrderByPosicionAsc(delUsuario.getId()));
+        em.flush();
+        em.clear();
     }
 
     // ---------------------------------------------------------------- el dueño edita
