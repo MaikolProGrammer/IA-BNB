@@ -145,7 +145,7 @@ class PublicacionServiceImplTest {
         PublicacionFiltroDto filtro = new PublicacionFiltroDto(
                 null, null, null, null,
                 new BigDecimal("1.0"), new BigDecimal("999999999.0"),
-                null, null, null
+                null, null, null, null, null, null
         );
 
         Page<PublicacionResumenDto> resultados = publicacionService.buscar(filtro, PageRequest.of(0, 10));

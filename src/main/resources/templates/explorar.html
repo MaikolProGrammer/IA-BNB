@@ -81,6 +81,27 @@
           </fieldset>
 
           <fieldset class="flex flex-col gap-space-sm">
+            <legend class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant mb-space-sm">Cerca de ti</legend>
+            <input type="hidden" id="lat" name="lat" th:value="${filtro.lat}"/>
+            <input type="hidden" id="lng" name="lng" th:value="${filtro.lng}"/>
+            <button type="button" id="btnUbicacion"
+                    class="w-full py-space-sm rounded-lg border border-outline-variant/60 font-label-lg text-label-lg hover:bg-surface-container-low transition-colors flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined" aria-hidden="true">my_location</span> Usar mi ubicación
+            </button>
+            <p id="ubicacionEstado" class="font-body-sm text-body-sm text-on-surface-variant"
+               th:text="${filtro.lat != null} ? 'Ubicación activa' : ''"></p>
+            <select name="radioKm" aria-label="Radio de búsqueda"
+                    class="w-full px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container">
+              <option value="">Cualquier distancia</option>
+              <option value="5"   th:selected="${filtro.radioKm != null and filtro.radioKm == 5}">Hasta 5 km</option>
+              <option value="10"  th:selected="${filtro.radioKm != null and filtro.radioKm == 10}">Hasta 10 km</option>
+              <option value="25"  th:selected="${filtro.radioKm != null and filtro.radioKm == 25}">Hasta 25 km</option>
+              <option value="50"  th:selected="${filtro.radioKm != null and filtro.radioKm == 50}">Hasta 50 km</option>
+              <option value="100" th:selected="${filtro.radioKm != null and filtro.radioKm == 100}">Hasta 100 km</option>
+            </select>
+          </fieldset>
+
+          <fieldset class="flex flex-col gap-space-sm">
             <legend class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant mb-space-sm">Tipo de inmueble</legend>
             <label class="flex items-center gap-space-sm cursor-pointer">
               <input type="radio" name="tipoInmuebleId" value="" th:checked="${filtro.tipoInmuebleId == null}" class="accent-primary-container"/>
@@ -157,6 +178,8 @@
               <p class="mt-auto pt-space-sm border-t border-outline-variant/30 flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
                 <span class="material-symbols-outlined text-body-md" aria-hidden="true">location_on</span>
                 <span th:text="${p.municipio.nombre} + ', ' + ${p.municipio.departamento.nombre}">Bogotá, Bogotá D.C.</span>
+                <span th:if="${p.distanciaKm != null}" class="ml-auto font-label-md text-label-md text-primary"
+                      th:text="'a ' + ${p.distanciaKm} + ' km'">a 3.2 km</span>
               </p>
             </div>
           </article>

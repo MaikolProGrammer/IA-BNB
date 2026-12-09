@@ -1,6 +1,7 @@
 package com.aibnb.backend.application.service.impl;
 
 import com.aibnb.backend.application.dto.publicacion.*;
+import com.aibnb.backend.application.geo.DistanciaGeografica;
 import com.aibnb.backend.application.mapper.PublicacionMapper;
 import com.aibnb.backend.application.service.PublicacionService;
 import com.aibnb.backend.infrastructure.persistence.entity.EstadoPublicacion;
@@ -17,7 +18,10 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -128,14 +132,29 @@ public class PublicacionServiceImpl implements PublicacionService {
     @Transactional(readOnly = true)
     public Page<PublicacionResumenDto> buscar(PublicacionFiltroDto filtro, Pageable pageable) {
         PublicacionFiltroDto criterios = filtro != null ? filtro
-                : new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null);
-        // Todos los filtros (texto, ubicación, tipo, precio, huéspedes, habitaciones, comodidades) y la
-        // paginación se resuelven en la base de datos.
-        return publicacionRepository
-                .findAll(PublicacionSpecifications.conFiltro(criterios), pageable)
-                .map(publicacionMapper::toResumenDto);
-    }
+            : new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null, null, null, null);
+        var spec = PublicacionSpecifications.conFiltro(criterios);
 
+        // Sin ubicación: todos los filtros y la paginación se resuelven en la base de datos.
+        if (!criterios.tieneUbicacion()) {
+            return publicacionRepository.findAll(spec, pageable).map(publicacionMapper::toResumenDto);
+        }
+
+        // Con ubicación: la bounding box ya trajo pocos candidatos; aquí se afina con Haversine,
+        // se descartan los que quedan fuera del radio y se ordena por cercanía.
+        List<PublicacionResumenDto> cercanos = new ArrayList<>();
+        for (Publicacion p : publicacionRepository.findAll(spec)) {
+            Inmueble i = p.getInmueble();
+            Double km = DistanciaGeografica.kilometros(
+                BigDecimal.valueOf(criterios.lat()), BigDecimal.valueOf(criterios.lng()),
+                i.getLatitud(), i.getLongitud());
+            if (km != null && km <= criterios.radioKm()) {
+            cercanos.add(publicacionMapper.toResumenDto(p).conDistancia(Math.round(km * 10) / 10.0));
+            }
+        }
+        cercanos.sort(Comparator.comparing(PublicacionResumenDto::distanciaKm));
+        return paginarListaEnMemoria(cercanos, pageable);
+    }
     @Override
     @Transactional(readOnly = true)
     public PublicacionDetalleDto obtenerDetallePublico(Long publicacionId) {

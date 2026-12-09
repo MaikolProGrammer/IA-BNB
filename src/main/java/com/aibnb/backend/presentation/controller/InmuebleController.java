@@ -3,7 +3,10 @@ package com.aibnb.backend.presentation.controller;
 import com.aibnb.backend.application.dto.catalogo.CatalogoDto;
 import com.aibnb.backend.application.dto.catalogo.MunicipioDto;
 import com.aibnb.backend.application.dto.inmueble.ImagenInmuebleCrearDto;
+<<<<<<< HEAD
 import com.aibnb.backend.application.dto.inmueble.ImagenInmuebleRespuestaDto;
+=======
+>>>>>>> a874384 (Creado el archivo de cálculo de distancia.)
 import com.aibnb.backend.application.dto.inmueble.InmuebleActualizarDto;
 import com.aibnb.backend.application.dto.inmueble.InmuebleCrearDto;
 import com.aibnb.backend.application.dto.inmueble.InmuebleRespuestaDto;
@@ -14,6 +17,7 @@ import com.aibnb.backend.application.service.CatalogoService;
 import com.aibnb.backend.application.service.InmuebleService;
 import com.aibnb.backend.application.service.PublicacionService;
 import com.aibnb.backend.infrastructure.persistence.entity.EstadoPublicacion;
+<<<<<<< HEAD
 import com.aibnb.backend.infrastructure.security.CuentaUsuarioDetails;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -42,10 +46,25 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  * servicios solo encuentran inmuebles de ese arrendador, así que uno ajeno es indistinguible de uno
  * inexistente.
  */
+=======
+import jakarta.servlet.http.HttpSession;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+>>>>>>> a874384 (Creado el archivo de cálculo de distancia.)
 @Controller
 @RequestMapping("/inmuebles")
 public class InmuebleController {
 
+<<<<<<< HEAD
     private static final Logger log = LoggerFactory.getLogger(InmuebleController.class);
 
     private static final String REDIRECT_PANEL = "redirect:/arrendador/inmuebles";
@@ -55,6 +74,8 @@ public class InmuebleController {
             List.of(EstadoPublicacion.BORRADOR, EstadoPublicacion.PUBLICADA, EstadoPublicacion.PAUSADA);
     private static final Set<String> MONEDAS = Set.of("COP", "USD");
 
+=======
+>>>>>>> a874384 (Creado el archivo de cálculo de distancia.)
     private final InmuebleService inmuebleService;
     private final PublicacionService publicacionService;
     private final CatalogoService catalogoService;
@@ -74,10 +95,19 @@ public class InmuebleController {
         return catalogoService.listarMunicipiosPorDepartamento(departamentoId);
     }
 
+<<<<<<< HEAD
     // ------------------------------------------------------------------ crear
 
     @GetMapping("/nuevo")
     public String mostrarFormularioCreacion(Model model) {
+=======
+    @GetMapping("/nuevo")
+    public String mostrarFormularioCreacion(HttpSession session, Model model) {
+        Long cuentaUsuarioId = (Long) session.getAttribute("CUENTA_USUARIO_ID");
+        if (cuentaUsuarioId == null) {
+            return "redirect:/auth/login";
+        }
+>>>>>>> a874384 (Creado el archivo de cálculo de distancia.)
         cargarCatalogosEnModelo(model, null);
         model.addAttribute("modoEdicion", false);
         return "inmuebles/formulario";
@@ -103,6 +133,7 @@ public class InmuebleController {
             @RequestParam(value = "precioPorNoche", required = false) BigDecimal precioPorNoche,
             @RequestParam(value = "moneda", defaultValue = "COP") String moneda,
             @RequestParam(value = "estadoPublicacion", required = false) EstadoPublicacion estadoPublicacion,
+<<<<<<< HEAD
             @AuthenticationPrincipal CuentaUsuarioDetails usuario,
             Model model) {
 
@@ -137,10 +168,63 @@ public class InmuebleController {
                             estadoPublicacion));
                 }
                 return "redirect:/publicaciones/" + pub.id();
+=======
+            HttpSession session,
+            Model model) {
+
+        Long cuentaUsuarioId = (Long) session.getAttribute("CUENTA_USUARIO_ID");
+        if (cuentaUsuarioId == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            List<ImagenInmuebleCrearDto> imagenesDto = construirListaImagenes(urlsImagenes);
+            Set<Long> comodidadesSeguras = comodidadIds != null ? comodidadIds : Collections.emptySet();
+
+            InmuebleCrearDto inmuebleCrearDto = new InmuebleCrearDto(
+                    tipoInmuebleId,
+                    municipioId,
+                    direccion,
+                    latitud,
+                    longitud,
+                    maxHuespedes,
+                    habitaciones,
+                    camas,
+                    banos,
+                    areaM2,
+                    comodidadesSeguras,
+                    imagenesDto
+            );
+
+            InmuebleRespuestaDto inmuebleCreado = inmuebleService.crear(cuentaUsuarioId, inmuebleCrearDto);
+
+            if (crearPublicacion && tituloPublicacion != null && !tituloPublicacion.isBlank() && precioPorNoche != null) {
+                PublicacionCrearDto pubCrearDto = new PublicacionCrearDto(
+                        inmuebleCreado.id(),
+                        tituloPublicacion,
+                        descripcionPublicacion,
+                        precioPorNoche,
+                        moneda
+                );
+                PublicacionRespuestaDto pubCreada = publicacionService.crear(cuentaUsuarioId, pubCrearDto);
+
+                if (estadoPublicacion != null) {
+                    PublicacionActualizarDto pubActualizarDto = new PublicacionActualizarDto(
+                            tituloPublicacion,
+                            descripcionPublicacion,
+                            precioPorNoche,
+                            moneda,
+                            estadoPublicacion
+                    );
+                    publicacionService.actualizar(cuentaUsuarioId, pubCreada.id(), pubActualizarDto);
+                }
+                return "redirect:/publicaciones/" + pubCreada.id();
+>>>>>>> a874384 (Creado el archivo de cálculo de distancia.)
             }
 
             return "redirect:/inmuebles/" + inmuebleCreado.id() + "/editar?creado=true";
         } catch (RuntimeException ex) {
+<<<<<<< HEAD
             log.warn("No se pudo crear el inmueble", ex);
             return formularioCreacionConErrores(model, List.of(ex.getMessage()));
         }
@@ -267,10 +351,94 @@ public class InmuebleController {
                         inmuebleId, tituloFinal.trim(), descripcionFinal.trim(), precioFinal, monedaFinal));
                 publicacionService.actualizar(cuentaUsuarioId, nueva.id(), new PublicacionActualizarDto(
                         tituloFinal.trim(), descripcionFinal.trim(), precioFinal, monedaFinal, estadoFinal));
+=======
+            cargarCatalogosEnModelo(model, null);
+            model.addAttribute("modoEdicion", false);
+            model.addAttribute("error", ex.getMessage());
+            return "inmuebles/formulario";
+        }
+    }
+
+    @GetMapping("/{id}/editar")
+    public String mostrarFormularioEdicion(
+            @PathVariable("id") Long inmuebleId,
+            HttpSession session,
+            Model model) {
+        Long cuentaUsuarioId = (Long) session.getAttribute("CUENTA_USUARIO_ID");
+        if (cuentaUsuarioId == null) {
+            return "redirect:/auth/login";
+        }
+
+        InmuebleRespuestaDto inmueble = inmuebleService.obtenerPorId(inmuebleId);
+        Long depId = inmueble.municipio() != null && inmueble.municipio().departamento() != null
+                ? inmueble.municipio().departamento().id()
+                : null;
+
+        cargarCatalogosEnModelo(model, depId);
+        Set<Long> comodidadesSeleccionadas = inmueble.comodidades() != null
+                ? inmueble.comodidades().stream().map(CatalogoDto::id).collect(Collectors.toSet())
+                : Collections.emptySet();
+
+        model.addAttribute("modoEdicion", true);
+        model.addAttribute("inmueble", inmueble);
+        model.addAttribute("comodidadesSeleccionadas", comodidadesSeleccionadas);
+        return "inmuebles/formulario";
+    }
+
+    @PostMapping("/{id}/editar")
+    public String actualizarInmueble(
+            @PathVariable("id") Long inmuebleId,
+            @RequestParam("tipoInmuebleId") Long tipoInmuebleId,
+            @RequestParam("municipioId") Long municipioId,
+            @RequestParam("direccion") String direccion,
+            @RequestParam("latitud") BigDecimal latitud,
+            @RequestParam("longitud") BigDecimal longitud,
+            @RequestParam("maxHuespedes") int maxHuespedes,
+            @RequestParam("habitaciones") int habitaciones,
+            @RequestParam("camas") int camas,
+            @RequestParam("banos") int banos,
+            @RequestParam("areaM2") BigDecimal areaM2,
+            @RequestParam(value = "comodidadIds", required = false) Set<Long> comodidadIds,
+            @RequestParam(value = "nuevaUrlImagen", required = false) String nuevaUrlImagen,
+            @RequestParam(value = "nuevaImagenPortada", defaultValue = "false") boolean nuevaImagenPortada,
+            HttpSession session,
+            Model model) {
+
+        Long cuentaUsuarioId = (Long) session.getAttribute("CUENTA_USUARIO_ID");
+        if (cuentaUsuarioId == null) {
+            return "redirect:/auth/login";
+        }
+
+        try {
+            Set<Long> comodidadesSeguras = comodidadIds != null ? comodidadIds : Collections.emptySet();
+            InmuebleActualizarDto actualizarDto = new InmuebleActualizarDto(
+                    tipoInmuebleId,
+                    municipioId,
+                    direccion,
+                    latitud,
+                    longitud,
+                    maxHuespedes,
+                    habitaciones,
+                    camas,
+                    banos,
+                    areaM2,
+                    comodidadesSeguras
+            );
+            InmuebleRespuestaDto actualizado = inmuebleService.actualizar(cuentaUsuarioId, inmuebleId, actualizarDto);
+
+            if (nuevaUrlImagen != null && !nuevaUrlImagen.isBlank()) {
+                int siguientePosicion = actualizado.imagenes() != null ? actualizado.imagenes().size() + 1 : 1;
+                inmuebleService.agregarImagen(
+                        cuentaUsuarioId,
+                        inmuebleId,
+                        new ImagenInmuebleCrearDto(nuevaUrlImagen.trim(), siguientePosicion, nuevaImagenPortada)
+                );
+>>>>>>> a874384 (Creado el archivo de cálculo de distancia.)
             }
 
             return "redirect:/inmuebles/" + inmuebleId + "/editar?actualizado=true";
         } catch (RuntimeException ex) {
+<<<<<<< HEAD
             log.warn("No se pudo actualizar el inmueble {}", inmuebleId, ex);
             return prepararEdicion(cuentaUsuarioId, inmuebleId, model, List.of(ex.getMessage()))
                     ? "inmuebles/formulario" : REDIRECT_NO_ENCONTRADO;
@@ -354,12 +522,30 @@ public class InmuebleController {
         return "inmuebles/formulario";
     }
 
+=======
+            InmuebleRespuestaDto inmueble = inmuebleService.obtenerPorId(inmuebleId);
+            Long depId = inmueble.municipio() != null && inmueble.municipio().departamento() != null
+                    ? inmueble.municipio().departamento().id()
+                    : null;
+            cargarCatalogosEnModelo(model, depId);
+            model.addAttribute("modoEdicion", true);
+            model.addAttribute("inmueble", inmueble);
+            model.addAttribute("error", ex.getMessage());
+            return "inmuebles/formulario";
+        }
+    }
+
+>>>>>>> a874384 (Creado el archivo de cálculo de distancia.)
     private void cargarCatalogosEnModelo(Model model, Long departamentoIdSeleccionado) {
         var departamentos = catalogoService.listarDepartamentos();
         model.addAttribute("departamentos", departamentos);
         model.addAttribute("tiposInmueble", catalogoService.listarTiposInmueble());
         model.addAttribute("comodidades", catalogoService.listarComodidades());
+<<<<<<< HEAD
         model.addAttribute("estadosPublicacion", ESTADOS_ELEGIBLES);
+=======
+        model.addAttribute("estadosPublicacion", EstadoPublicacion.values());
+>>>>>>> a874384 (Creado el archivo de cálculo de distancia.)
 
         if (departamentoIdSeleccionado != null) {
             model.addAttribute("municipios", catalogoService.listarMunicipiosPorDepartamento(departamentoIdSeleccionado));
@@ -370,6 +556,7 @@ public class InmuebleController {
         }
     }
 
+<<<<<<< HEAD
     private List<ImagenInmuebleCrearDto> construirListaImagenes(List<String> urls) {
         List<ImagenInmuebleCrearDto> resultado = new ArrayList<>();
         int posicion = 1;
@@ -440,3 +627,20 @@ public class InmuebleController {
         return s.length() > 40 ? s.substring(0, 40) + "…" : s;
     }
 }
+=======
+    private List<ImagenInmuebleCrearDto> construirListaImagenes(List<String> urlsImagenes) {
+        List<ImagenInmuebleCrearDto> resultado = new ArrayList<>();
+        if (urlsImagenes == null) {
+            return resultado;
+        }
+        int posicion = 1;
+        for (String url : urlsImagenes) {
+            if (url != null && !url.isBlank()) {
+                resultado.add(new ImagenInmuebleCrearDto(url.trim(), posicion, posicion == 1));
+                posicion++;
+            }
+        }
+        return resultado;
+    }
+}
+>>>>>>> a874384 (Creado el archivo de cálculo de distancia.)

@@ -118,13 +118,13 @@ class PersistenciaRepositoryTests {
     void busquedaConFiltros() {
         PageRequest pagina = PageRequest.of(0, 10);
         var todo = new PublicacionFiltroDto("mar", departamento.getId(), null, null,
-                new BigDecimal("100000"), new BigDecimal("500000"), 4, 2, Set.of(wifi.getId()));
+                new BigDecimal("100000"), new BigDecimal("500000"), 4, 2, Set.of(wifi.getId()), null, null, null);
         assertThat(publicacionRepository.findAll(PublicacionSpecifications.conFiltro(todo), pagina)).hasSize(1);
 
-        var sinResultado = new PublicacionFiltroDto("montaña", null, null, null, null, null, null, null, null);
+        var sinResultado = new PublicacionFiltroDto("montaña", null, null, null, null, null, null, null, null, null, null, null);
         assertThat(publicacionRepository.findAll(PublicacionSpecifications.conFiltro(sinResultado), pagina)).isEmpty();
 
-        var comodidadFaltante = new PublicacionFiltroDto(null, null, null, null, null, null, null, null, Set.of(wifi.getId(), 999L));
+        var comodidadFaltante = new PublicacionFiltroDto(null, null, null, null, null, null, null, null, Set.of(wifi.getId(), 999L), null, null, null);
         assertThat(publicacionRepository.findAll(PublicacionSpecifications.conFiltro(comodidadFaltante), pagina)).isEmpty();
     }
 
@@ -138,7 +138,7 @@ class PersistenciaRepositoryTests {
         em.clear();
 
         assertThat(inmuebleRepository.findByIdAndArrendadorId(inmueble.getId(), arrendador.getId())).isEmpty();
-        var sinFiltro = new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null);
+        var sinFiltro = new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null, null, null, null);
         assertThat(publicacionRepository.findAll(PublicacionSpecifications.conFiltro(sinFiltro), PageRequest.of(0, 10))).isEmpty();
     }
 }
