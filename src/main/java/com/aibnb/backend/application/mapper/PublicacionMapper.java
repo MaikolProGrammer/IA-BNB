@@ -91,6 +91,20 @@ public class PublicacionMapper {
                                 urlPortada);
         }
 
+        public PublicacionMapaDto toMapaDto(Publicacion publicacion) {
+                var inmueble = publicacion.getInmueble();
+
+                        return new PublicacionMapaDto(
+                                publicacion.getId(),
+                                publicacion.getTitulo(),
+                                publicacion.getPrecioPorNoche(),
+                                publicacion.getMoneda(),
+                                inmueble.getMunicipio().getNombre(),
+                                inmueble.getLatitud(),
+                                inmueble.getLongitud(),
+                                obtenerUrlPortada(inmueble.getImagenes()));
+        }
+
         public PublicacionDetalleDto toDetalleDto(Publicacion publicacion) {
                 InmuebleRespuestaDto inmuebleDto = inmuebleMapper.toRespuestaDto(publicacion.getInmueble());
 

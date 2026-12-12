@@ -3,6 +3,7 @@ package com.aibnb.backend.application.service;
 import com.aibnb.backend.application.dto.publicacion.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import java.util.List;
 
 public interface PublicacionService {
     
@@ -20,6 +21,8 @@ public interface PublicacionService {
     void eliminar(Long cuentaUsuarioId, Long publicacionId);
 
     Page<PublicacionResumenDto> buscar(PublicacionFiltroDto filtro, Pageable pageable);
+
+    List<PublicacionMapaDto> buscarParaMapa(PublicacionFiltroDto filtro);
     
     PublicacionDetalleDto obtenerDetallePublico(Long publicacionId);
 }

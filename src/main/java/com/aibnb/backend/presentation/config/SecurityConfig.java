@@ -39,7 +39,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/explorar", "/comparar", "/login", "/register", "/error").permitAll()
                 .requestMatchers(HttpMethod.GET, "/publicaciones/*").permitAll()
-                .requestMatchers("/js/**", "/css/**", "/images/**", "/favicon.ico").permitAll()
+                .requestMatchers("/js/**","/css/**","/images/**","/vendor/**","/favicon.ico").permitAll()
                 .requestMatchers("/h2-console/**").permitAll() // solo desarrollo: H2 en memoria
                 .requestMatchers("/arrendador/**", "/inmuebles/**").hasRole("ARRENDADOR")
                 .anyRequest().denyAll())
