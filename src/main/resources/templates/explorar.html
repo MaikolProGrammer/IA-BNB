@@ -8,14 +8,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script th:src="@{/js/tailwind-config.js}"></script>
+  <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}"/>
+  <link rel="stylesheet" th:href="@{/css/tailwind.css}"/>
 </head>
 <body class="bg-background font-body-md text-on-surface antialiased">
 
 <header th:replace="~{fragments/header :: header}"></header>
 
 <main class="w-full pt-20 min-h-screen">
+  <div th:replace="~{fragments/recomendaciones :: recomendaciones}"></div>
+
   <!-- Un solo formulario GET: barra superior + filtros laterales -->
   <form id="searchForm" th:action="@{/explorar}" method="get">
 
@@ -121,10 +123,31 @@
       <!-- Resultados -->
       <section class="lg:col-span-9" aria-label="Resultados">
         <p class="font-body-md text-body-md text-on-surface-variant mb-space-md" aria-live="polite">
-          <span th:if="${resultados.totalElements == 0}">No encontramos alojamientos con esos criterios.</span>
-          <span th:if="${resultados.totalElements == 1}">1 alojamiento disponible</span>
-          <span th:if="${resultados.totalElements > 1}"><span th:text="${resultados.totalElements}">24</span> alojamientos disponibles</span>
+            <!-- Contador de alojamientos -->
+        <p class="font-body-md text-body-md text-on-surface-variant mb-space-md" aria-live="polite">
+            <span th:if="${resultados.totalElements == 0}">No encontramos alojamientos con esos criterios.</span>
+            <span th:if="${resultados.totalElements == 1}">1 alojamiento disponible</span>
+            <span th:if="${resultados.totalElements > 1}">
+                <span th:text="${resultados.totalElements}">24</span> alojamientos disponibles
+            </span>
         </p>
+
+        <!-- Mapa interactivo de alojamientos -->
+        <section class="mb-space-xl" aria-label="Mapa de alojamientos">
+            <div class="flex items-center justify-between mb-space-sm">
+                <h2 class="font-headline-sm text-headline-sm">Explora el mapa</h2>
+                <span class="font-body-sm text-body-sm text-on-surface-variant">
+                    Ubicación de los alojamientos
+                </span>
+            </div>
+
+            <div id="map"
+                class="w-full rounded-lg border border-outline-variant/40 overflow-hidden"
+                style="height: 420px;"
+                role="region"
+                aria-label="Mapa interactivo con la ubicación de los alojamientos">
+            </div>
+        </section>
 
         <div th:if="${resultados.totalElements == 0}"
              class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 p-space-xl text-center">
@@ -181,6 +204,15 @@
 </main>
 
 <footer th:replace="~{fragments/footer :: footer}"></footer>
+<div th:replace="~{fragments/asistente :: asistente(null)}"></div>
+<!-- Datos del backend para el mapa -->
+<script th:inline="javascript">
+    window.publicacionesMapa = /*[[${publicacionesMapa}]]*/ [];
+</script>
+
+<!-- Librerías y scripts -->
+<script th:src="@{/vendor/leaflet/leaflet.js}"></script>
 <script th:src="@{/js/explorar.js}"></script>
+<script th:src="@{/js/explorar-mapa.js}"></script>
 </body>
 </html>

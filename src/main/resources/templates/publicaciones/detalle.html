@@ -199,5 +199,6 @@
         .bindPopup(`<strong>${titulo}</strong><br>${direccion}`)
         .openPopup();
 </script>
+<div th:replace="~{fragments/asistente :: asistente(${publicacion.id})}"></div>
 </body>
 </html>

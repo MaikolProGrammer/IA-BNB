@@ -138,6 +138,23 @@ public class PublicacionServiceImpl implements PublicacionService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<PublicacionMapaDto> buscarParaMapa(PublicacionFiltroDto filtro) {
+        PublicacionFiltroDto criterios = filtro != null ? filtro
+                : new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null);
+
+        return publicacionRepository
+                .findAll(PublicacionSpecifications.conFiltro(criterios))
+                .stream()
+                .filter(publicacion -> {
+                    Inmueble inmueble = publicacion.getInmueble();
+                    return inmueble.getLatitud() != null && inmueble.getLongitud() != null;
+                })
+                .map(publicacionMapper::toMapaDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PublicacionDetalleDto obtenerDetallePublico(Long publicacionId) {
         Publicacion publicacion = publicacionRepository.findById(publicacionId)
                 .orElseThrow(() -> new RuntimeException("Publicación no encontrada"));

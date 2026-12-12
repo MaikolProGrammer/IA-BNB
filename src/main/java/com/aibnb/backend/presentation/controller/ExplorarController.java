@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import com.aibnb.backend.application.dto.publicacion.PublicacionMapaDto;
 
 import java.util.List;
 
@@ -37,7 +38,11 @@ public class ExplorarController {
         Page<PublicacionResumenDto> resultados =
                 publicacionService.buscar(filtro, PageRequest.of(Math.max(page, 0), TAMANO_PAGINA));
 
+        List<PublicacionMapaDto> publicacionesMapa =
+                publicacionService.buscarParaMapa(filtro);
+
         model.addAttribute("resultados", resultados);
+        model.addAttribute("publicacionesMapa", publicacionesMapa);
         model.addAttribute("departamentos", catalogoService.listarDepartamentos());
         model.addAttribute("municipios", filtro.departamentoId() == null
                 ? List.of()
