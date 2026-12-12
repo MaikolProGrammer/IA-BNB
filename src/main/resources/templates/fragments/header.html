@@ -17,6 +17,7 @@
     </a>
     <nav class="flex items-center gap-space-sm" aria-label="Principal">
       <a th:href="@{/explorar}" class="px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low transition-colors">Explorar</a>
+      <a th:href="@{/comparar}" class="px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low transition-colors">Comparar</a>
       <th:block th:if="${usuarioActual == null}">
         <a th:href="@{/login}" class="px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low transition-colors">Ingresar</a>
         <a th:href="@{/register}" class="px-space-md py-space-sm rounded-lg font-label-lg text-label-lg bg-primary-container text-on-primary hover:bg-primary transition-colors">Publica tu inmueble</a>

@@ -37,7 +37,7 @@ public class SecurityConfig {
 
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/explorar", "/login", "/register", "/error").permitAll()
+                .requestMatchers("/", "/explorar", "/comparar", "/login", "/register", "/error").permitAll()
                 .requestMatchers(HttpMethod.GET, "/publicaciones/*").permitAll()
                 .requestMatchers("/js/**", "/css/**", "/images/**", "/favicon.ico").permitAll()
                 .requestMatchers("/h2-console/**").permitAll() // solo desarrollo: H2 en memoria

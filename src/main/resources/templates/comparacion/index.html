@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Comparar inmuebles | AI-BNB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" th:href="@{/css/tailwind.css}"/>
+</head>
+<body class="bg-surface text-on-surface">
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="max-w-7xl mx-auto px-space-lg pt-28 pb-space-2xl">
+  <div class="mb-space-xl">
+    <p class="font-label-md text-label-md uppercase tracking-wider text-primary">AI-BNB</p>
+    <h1 class="font-headline-lg text-headline-lg mt-space-xs">Compara inmuebles</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">Selecciona entre dos y cuatro alojamientos para revisar sus diferencias.</p>
+  </div>
+
+  <form method="get" th:action="@{/comparar}" class="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-space-lg mb-space-xl">
+    <label for="ids" class="block font-label-lg text-label-lg mb-space-sm">Publicaciones disponibles</label>
+    <select id="ids" name="ids" multiple size="7" required class="w-full rounded-lg border border-outline-variant bg-surface p-space-md font-body-md">
+      <option th:each="p : ${publicacionesDisponibles}" th:value="${p.id}"
+              th:selected="${idsSeleccionados.contains(p.id)}"
+              th:text="|${p.titulo} — ${p.municipio.nombre}, ${p.municipio.departamento.nombre}|">Alojamiento</option>
+    </select>
+    <p class="font-body-sm text-on-surface-variant mt-space-xs">En computador: mantÃ©n Ctrl (Windows/Linux) o Command (Mac) para seleccionar varios.</p>
+    <p th:if="${error != null}" th:text="${error}" class="mt-space-sm text-error font-label-md" role="alert"></p>
+    <button type="submit" class="mt-space-md px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg hover:bg-primary">Comparar seleccionados</button>
+  </form>
+
+  <section th:if="${inmuebles != null}" class="overflow-x-auto bg-surface-container-lowest rounded-xl border border-outline-variant/40">
+    <table class="w-full min-w-[760px] text-left border-collapse">
+      <thead><tr>
+        <th class="p-space-md bg-surface-container-low font-label-md">CaracterÃ­stica</th>
+        <th th:each="i : ${inmuebles}" class="p-space-md bg-surface-container-low font-label-md align-top">
+          <img th:if="${i.urlPortada != null}" th:src="${i.urlPortada}" th:alt="${i.titulo}" class="w-40 h-24 object-cover rounded-lg mb-space-sm"/>
+          <span th:text="${i.titulo}">Inmueble</span>
+        </th>
+      </tr></thead>
+      <tbody class="divide-y divide-outline-variant/40">
+        <tr><th class="p-space-md font-label-md">Tipo</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="${i.tipoInmueble}">Apartamento</td></tr>
+        <tr><th class="p-space-md font-label-md">Ubicación</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="|${i.municipio}, ${i.departamento}|">Bogotá</td></tr>
+        <tr><th class="p-space-md font-label-md">Dirección</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="${i.direccion}">Dirección</td></tr>
+        <tr><th class="p-space-md font-label-md">Precio por noche</th><td th:each="i : ${inmuebles}" class="p-space-md font-label-md" th:text="|${i.moneda} ${#numbers.formatDecimal(i.precioPorNoche, 1, 'POINT', 2, 'COMMA')}|">COP</td></tr>
+        <tr><th class="p-space-md font-label-md">Área</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="${i.areaM2 != null ? i.areaM2 + ' m²' : 'No registrado'}">60 m²</td></tr>
+        <tr><th class="p-space-md font-label-md">Precio por m² / noche</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="${i.precioPorM2 != null ? i.moneda + ' ' + #numbers.formatDecimal(i.precioPorM2, 1, 'POINT', 2, 'COMMA') : 'No disponible'}">COP</td></tr>
+        <tr><th class="p-space-md font-label-md">Habitaciones</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="${i.habitaciones}">2</td></tr>
+        <tr><th class="p-space-md font-label-md">Camas</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="${i.camas}">2</td></tr>
+        <tr><th class="p-space-md font-label-md">Baños</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="${i.banos}">1</td></tr>
+        <tr><th class="p-space-md font-label-md">Capacidad</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="|${i.maxHuespedes} huéspedes|">4 huéspedes</td></tr>
+        <tr><th class="p-space-md font-label-md">Comodidades</th><td th:each="i : ${inmuebles}" class="p-space-md"><span th:if="${#lists.isEmpty(i.comodidades)}">No registradas</span><ul th:unless="${#lists.isEmpty(i.comodidades)}" class="list-disc pl-5"><li th:each="c : ${i.comodidades}" th:text="${c}">Wifi</li></ul></td></tr>
+        <tr><th class="p-space-md font-label-md">Coordenadas</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="${i.latitud != null and i.longitud != null ? i.latitud + ', ' + i.longitud : 'No registradas'}">No registradas</td></tr>
+      </tbody>
+    </table>
+    <p class="p-space-md text-body-sm text-on-surface-variant">Los valores â€œNo registrado(s)â€ indican que el inmueble no tiene ese dato en la base de datos. El precio por m² es una referencia calculada como precio por noche dividido entre Ã¡rea registrada.</p>
+  </section>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
