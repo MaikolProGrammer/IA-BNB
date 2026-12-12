@@ -5,6 +5,8 @@
 
   const estado = document.getElementById('recomendaciones-estado');
   const lista = document.getElementById('recomendaciones-resultados');
+  const aviso = document.getElementById('recomendaciones-aviso');
+  const avisoTexto = document.getElementById('recomendaciones-aviso-texto');
 
   function numero(valor) {
     return valor === '' || valor == null ? null : Number(valor);
@@ -85,8 +87,14 @@
     estado.classList.toggle('text-on-surface-variant', !esError);
   }
 
+  function mostrarAviso(texto) {
+    avisoTexto.textContent = texto || '';
+    aviso.hidden = !texto;
+  }
+
   function limpiar() {
     lista.replaceChildren();
+    mostrarAviso('');
     avisar('');
     document.dispatchEvent(new CustomEvent('aibnb:preferencias', { detail: null }));
   }
@@ -96,6 +104,7 @@
     const preferencias = leerPreferencias();
     if (!hayPreferencias(preferencias)) {
       lista.replaceChildren();
+      mostrarAviso('');
       avisar('Indica al menos una preferencia.', true);
       return;
     }
@@ -110,15 +119,38 @@
       if (!resp.ok) {
         throw new Error((datos && datos.mensaje) || 'No se pudieron calcular las coincidencias.');
       }
-      lista.replaceChildren(...datos.map(tarjeta));
-      avisar(datos.length ? datos.length + ' alojamientos ordenados por coincidencia.' : 'No hay alojamientos publicados todavía.');
+      lista.replaceChildren(...datos.recomendaciones.map(tarjeta));
+      if (datos.hayCoincidencias) {
+        mostrarAviso('');
+        avisar(datos.recomendaciones.length + ' alojamientos ordenados por coincidencia.');
+      } else {
+        // ningún inmueble alcanza el umbral: se avisa y se invita a ampliar o modificar la búsqueda
+        mostrarAviso(datos.mensaje);
+        avisar('');
+      }
       // el asistente usa las mismas preferencias para ver primero lo que mejor encaja
       document.dispatchEvent(new CustomEvent('aibnb:preferencias', { detail: preferencias }));
     } catch (e) {
       lista.replaceChildren();
+      mostrarAviso('');
       avisar(e instanceof TypeError ? 'No se pudo conectar con el servidor.' : e.message, true);
     }
   });
 
   document.getElementById('recomendaciones-limpiar').addEventListener('click', limpiar);
+
+  // "Modificar": vuelve al primer campo del formulario para ajustar las preferencias
+  document.getElementById('recomendaciones-modificar').addEventListener('click', function () {
+    const primero = form.querySelector('input, select');
+    form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (primero) primero.focus({ preventScroll: true });
+  });
+
+  // "Ampliar": descarta las preferencias y lleva al catálogo completo que está debajo
+  document.getElementById('recomendaciones-ver-todo').addEventListener('click', function () {
+    form.reset();
+    limpiar();
+    const catalogo = document.getElementById('searchForm');
+    if (catalogo) catalogo.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
 })();

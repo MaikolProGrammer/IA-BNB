@@ -72,6 +72,22 @@
         <p id="recomendaciones-estado" role="status" aria-live="polite" class="font-body-md text-body-md text-on-surface-variant"></p>
       </div>
 
+      <!-- US-03 escenario 2: ningún inmueble cumple las preferencias -->
+      <div id="recomendaciones-aviso" role="status" hidden
+           class="rounded-lg bg-secondary-container text-on-secondary-container p-space-md flex flex-col gap-space-sm">
+        <p id="recomendaciones-aviso-texto" class="font-body-md text-body-md"></p>
+        <div class="flex flex-wrap gap-space-sm">
+          <button type="button" id="recomendaciones-modificar"
+                  class="px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors">
+            Modificar preferencias
+          </button>
+          <button type="button" id="recomendaciones-ver-todo"
+                  class="px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-label-lg text-label-lg hover:bg-surface-container-low transition-colors">
+            Ver todo el catálogo
+          </button>
+        </div>
+      </div>
+
       <ol id="recomendaciones-resultados" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md"></ol>
     </form>
   </details>

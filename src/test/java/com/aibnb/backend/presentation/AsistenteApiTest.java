@@ -3,6 +3,7 @@ package com.aibnb.backend.presentation;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -32,7 +33,16 @@ class AsistenteApiTest {
 
     private org.springframework.test.web.servlet.ResultActions enviar(String url, String json, boolean conCsrf) throws Exception {
         var req = post(url).contentType(MediaType.APPLICATION_JSON).content(json);
-        return mvc.perform(conCsrf ? req.with(csrf()) : req);
+        var resultado = mvc.perform(conCsrf ? req.with(csrf()) : req);
+        if (!url.startsWith("/api/asistente") || !conCsrf) {
+            return resultado;
+        }
+        // NFR-02: el asistente responde de forma asíncrona; se espera el despacho final de la respuesta
+        var mvcResult = resultado.andReturn();
+        if (!mvcResult.getRequest().isAsyncStarted()) {
+            return resultado; // rechazada antes del controlador (por ejemplo, un cuerpo que no es JSON)
+        }
+        return mvc.perform(asyncDispatch(mvcResult));
     }
 
     @Test
@@ -92,9 +102,21 @@ class AsistenteApiTest {
     void recomendacionesOrdenaPorCoincidenciaYExigeUnaPreferencia() throws Exception {
         enviar("/api/recomendaciones", "{\"huespedes\":2}", true)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].puntaje").isNumber())
-                .andExpect(jsonPath("$[0].publicacion.titulo").exists())
-                .andExpect(jsonPath("$[0].desglose[0].criterio").value("Capacidad"));
+                .andExpect(jsonPath("$.hayCoincidencias").value(true))
+                .andExpect(jsonPath("$.mensaje").doesNotExist())
+                .andExpect(jsonPath("$.recomendaciones[0].puntaje").isNumber())
+                .andExpect(jsonPath("$.recomendaciones[0].publicacion.titulo").exists())
+                .andExpect(jsonPath("$.recomendaciones[0].desglose[0].criterio").value("Capacidad"));
         enviar("/api/recomendaciones", "{}", true).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void recomendacionesAvisaCuandoNingunInmuebleCumpleLasPreferencias() throws Exception {
+        // ningún inmueble sembrado aloja a 50 huéspedes
+        enviar("/api/recomendaciones", "{\"huespedes\":50}", true)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hayCoincidencias").value(false))
+                .andExpect(jsonPath("$.mensaje").value(org.hamcrest.Matchers.containsString("No hay suficientes inmuebles")))
+                .andExpect(jsonPath("$.recomendaciones.length()").value(org.hamcrest.Matchers.lessThanOrEqualTo(3)));
     }
 }

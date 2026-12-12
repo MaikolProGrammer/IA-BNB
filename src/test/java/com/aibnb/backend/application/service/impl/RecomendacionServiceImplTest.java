@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.aibnb.backend.application.dto.publicacion.PublicacionResumenDto;
 import com.aibnb.backend.application.dto.recomendacion.PreferenciasDto;
 import com.aibnb.backend.application.dto.recomendacion.RecomendacionDto;
+import com.aibnb.backend.application.dto.recomendacion.ResultadoRecomendacionDto;
 import com.aibnb.backend.application.mapper.PublicacionMapper;
 import com.aibnb.backend.application.matching.CapacidadCriterio;
 import com.aibnb.backend.application.matching.PrecioCriterio;
@@ -82,6 +83,54 @@ class RecomendacionServiceImplTest {
 
         List<RecomendacionDto> resultado = service.recomendar(presupuesto("100000"), 10);
         assertEquals(List.of(2L, 1L), resultado.stream().map(r -> r.publicacion().id()).toList());
+    }
+
+    @Test
+    void buscarCoincidenciasDevuelveSoloLasQueAlcanzanElUmbral() {
+        Publicacion cumple = publicacion(1, "80000", 2, 1, muni, tipo(1));
+        Publicacion noCumple = publicacion(2, "190000", 2, 1, muni, tipo(1)); // 10 % de cumplimiento
+        when(repositorio.findAll(any(Specification.class))).thenReturn(List.of(noCumple, cumple));
+
+        ResultadoRecomendacionDto r = service.buscarCoincidencias(presupuesto("100000"), 10);
+
+        assertTrue(r.hayCoincidencias());
+        assertNull(r.mensaje());
+        assertEquals(List.of(1L), r.recomendaciones().stream().map(x -> x.publicacion().id()).toList());
+        assertEquals(RecomendacionServiceImpl.UMBRAL_COINCIDENCIA, r.umbralCoincidencia());
+    }
+
+    @Test
+    void buscarCoincidenciasAvisaCuandoNingunoCumpleYOfreceLasMasCercanas() {
+        // todos exceden el presupuesto: ninguno llega al umbral
+        when(repositorio.findAll(any(Specification.class))).thenReturn(List.of(
+                publicacion(1, "190000", 2, 1, muni, tipo(1)),
+                publicacion(2, "150000", 2, 1, muni, tipo(1)),
+                publicacion(3, "170000", 2, 1, muni, tipo(1)),
+                publicacion(4, "199000", 2, 1, muni, tipo(1))));
+
+        ResultadoRecomendacionDto r = service.buscarCoincidencias(presupuesto("100000"), 10);
+
+        assertFalse(r.hayCoincidencias());
+        assertTrue(r.mensaje().contains("No hay suficientes inmuebles que cumplan tus criterios"));
+        assertEquals(3, r.recomendaciones().size(), "solo las 3 más cercanas");
+        assertEquals(2L, r.recomendaciones().get(0).publicacion().id(), "la más cercana primero");
+        assertTrue(r.recomendaciones().stream().allMatch(x -> x.puntaje() < r.umbralCoincidencia()));
+    }
+
+    @Test
+    void buscarCoincidenciasSinInmueblesPublicadosLoDice() {
+        when(repositorio.findAll(any(Specification.class))).thenReturn(List.of());
+
+        ResultadoRecomendacionDto r = service.buscarCoincidencias(presupuesto("100000"), 10);
+
+        assertFalse(r.hayCoincidencias());
+        assertTrue(r.recomendaciones().isEmpty());
+        assertEquals("Todavía no hay inmuebles publicados.", r.mensaje());
+    }
+
+    @Test
+    void buscarCoincidenciasExigeAlgunaPreferencia() {
+        assertThrows(IllegalArgumentException.class, () -> service.buscarCoincidencias(null, 5));
     }
 
     @Test
