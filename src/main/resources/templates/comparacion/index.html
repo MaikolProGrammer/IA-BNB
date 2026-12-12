@@ -24,9 +24,9 @@
     <select id="ids" name="ids" multiple size="7" required class="w-full rounded-lg border border-outline-variant bg-surface p-space-md font-body-md">
       <option th:each="p : ${publicacionesDisponibles}" th:value="${p.id}"
               th:selected="${idsSeleccionados.contains(p.id)}"
-              th:text="|${p.titulo} — ${p.inmueble.municipio.nombre}, ${p.inmueble.municipio.departamento.nombre}|">Alojamiento</option>
+              th:text="|${p.titulo} — ${p.municipio.nombre}, ${p.municipio.departamento.nombre}|">Alojamiento</option>
     </select>
-    <p class="font-body-sm text-on-surface-variant mt-space-xs">En computador: mantén Ctrl (Windows/Linux) o Command (Mac) para seleccionar varios.</p>
+    <p class="font-body-sm text-on-surface-variant mt-space-xs">En computador: mantÃ©n Ctrl (Windows/Linux) o Command (Mac) para seleccionar varios.</p>
     <p th:if="${error != null}" th:text="${error}" class="mt-space-sm text-error font-label-md" role="alert"></p>
     <button type="submit" class="mt-space-md px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg hover:bg-primary">Comparar seleccionados</button>
   </form>
@@ -34,7 +34,7 @@
   <section th:if="${inmuebles != null}" class="overflow-x-auto bg-surface-container-lowest rounded-xl border border-outline-variant/40">
     <table class="w-full min-w-[760px] text-left border-collapse">
       <thead><tr>
-        <th class="p-space-md bg-surface-container-low font-label-md">Característica</th>
+        <th class="p-space-md bg-surface-container-low font-label-md">CaracterÃ­stica</th>
         <th th:each="i : ${inmuebles}" class="p-space-md bg-surface-container-low font-label-md align-top">
           <img th:if="${i.urlPortada != null}" th:src="${i.urlPortada}" th:alt="${i.titulo}" class="w-40 h-24 object-cover rounded-lg mb-space-sm"/>
           <span th:text="${i.titulo}">Inmueble</span>
@@ -55,7 +55,7 @@
         <tr><th class="p-space-md font-label-md">Coordenadas</th><td th:each="i : ${inmuebles}" class="p-space-md" th:text="${i.latitud != null and i.longitud != null ? i.latitud + ', ' + i.longitud : 'No registradas'}">No registradas</td></tr>
       </tbody>
     </table>
-    <p class="p-space-md text-body-sm text-on-surface-variant">Los valores “No registrado(s)” indican que el inmueble no tiene ese dato en la base de datos. El precio por m² es una referencia calculada como precio por noche dividido entre área registrada.</p>
+    <p class="p-space-md text-body-sm text-on-surface-variant">Los valores â€œNo registrado(s)â€ indican que el inmueble no tiene ese dato en la base de datos. El precio por m² es una referencia calculada como precio por noche dividido entre Ã¡rea registrada.</p>
   </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
