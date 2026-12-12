@@ -16,7 +16,6 @@
 <header th:replace="~{fragments/header :: header}"></header>
 
 <main class="w-full pt-20 min-h-screen">
-  <!-- Un solo formulario GET: barra superior + filtros laterales -->
   <form id="searchForm" th:action="@{/explorar}" method="get">
 
     <!-- Barra de búsqueda -->
@@ -120,31 +119,46 @@
 
       <!-- Resultados -->
       <section class="lg:col-span-9" aria-label="Resultados">
+
+        <!-- Contador de alojamientos -->
         <p class="font-body-md text-body-md text-on-surface-variant mb-space-md" aria-live="polite">
-            <!-- Contador de alojamientos -->
-        <p class="font-body-md text-body-md text-on-surface-variant mb-space-md" aria-live="polite">
-            <span th:if="${resultados.totalElements == 0}">No encontramos alojamientos con esos criterios.</span>
-            <span th:if="${resultados.totalElements == 1}">1 alojamiento disponible</span>
-            <span th:if="${resultados.totalElements > 1}">
-                <span th:text="${resultados.totalElements}">24</span> alojamientos disponibles
-            </span>
+          <span th:if="${resultados.totalElements == 0}">No encontramos alojamientos con esos criterios.</span>
+          <span th:if="${resultados.totalElements == 1}">1 alojamiento disponible</span>
+          <span th:if="${resultados.totalElements > 1}">
+            <span th:text="${resultados.totalElements}">24</span> alojamientos disponibles
+          </span>
         </p>
 
         <!-- Mapa interactivo de alojamientos -->
         <section class="mb-space-xl" aria-label="Mapa de alojamientos">
-            <div class="flex items-center justify-between mb-space-sm">
-                <h2 class="font-headline-sm text-headline-sm">Explora el mapa</h2>
-                <span class="font-body-sm text-body-sm text-on-surface-variant">
-                    Ubicación de los alojamientos
-                </span>
+          <div class="flex items-center justify-between mb-space-sm">
+            <div>
+              <h2 class="font-headline-sm text-headline-sm">Explora el mapa</h2>
+              <span class="font-body-sm text-body-sm text-on-surface-variant">
+                Ubicación de los alojamientos
+              </span>
             </div>
 
-            <div id="map"
-                class="w-full rounded-lg border border-outline-variant/40 overflow-hidden"
-                style="height: 420px;"
-                role="region"
-                aria-label="Mapa interactivo con la ubicación de los alojamientos">
-            </div>
+            <button
+                id="btn-ubicacion"
+                type="button"
+                class="rounded-full border border-outline px-4 py-2 text-sm font-medium hover:bg-surface-container">
+              <span aria-hidden="true">◎</span>
+              Cerca de mí
+            </button>
+          </div>
+
+          <p id="estado-ubicacion"
+             class="text-sm text-on-surface-variant mb-space-sm"
+             role="status"
+             aria-live="polite"></p>
+
+          <div id="map"
+               class="w-full rounded-lg border border-outline-variant/40 overflow-hidden"
+               style="height: 420px;"
+               role="region"
+               aria-label="Mapa interactivo con la ubicación de los alojamientos">
+          </div>
         </section>
 
         <div th:if="${resultados.totalElements == 0}"
@@ -155,36 +169,43 @@
           <a th:href="@{/explorar}" class="inline-block mt-space-md px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary">Ver todo</a>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-lg">
-          <!-- toda la tarjeta lleva al detalle de la publicación (pantalla pública) -->
-          <a th:each="p : ${resultados.content}" th:href="@{/publicaciones/{id}(id=${p.id})}"
-             th:attr="aria-label='Ver detalle de ' + ${p.titulo}"
+        <!-- Lista de inmuebles -->
+        <div id="lista-inmuebles"
+             class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-lg">
+          <a th:each="p : ${resultados.content}"
+             th:href="@{/publicaciones/{id}(id=${p.id})}"
+             th:attr="aria-label='Ver detalle de ' + ${p.titulo},
+                      data-publicacion-id=${p.id}"
              class="block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container">
-          <article class="h-full bg-surface-container-lowest rounded-lg border border-outline-variant/40 overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:shadow-md transition-shadow flex flex-col">
-            <div class="aspect-[4/3] bg-surface-container flex items-center justify-center overflow-hidden">
-              <img th:if="${p.urlPortada != null}" th:src="${p.urlPortada}" th:alt="${p.titulo}" loading="lazy" class="w-full h-full object-cover"/>
-              <span th:if="${p.urlPortada == null}" class="material-symbols-outlined text-outline" style="font-size:48px" aria-hidden="true">image</span>
-            </div>
-            <div class="p-space-md flex flex-col gap-space-xs flex-1">
-              <p class="font-headline-sm text-headline-sm">
-                $ <span th:text="${#numbers.formatDecimal(p.precioPorNoche, 1, 'POINT', 0, 'COMMA')}">150.000</span>
-                <span class="font-body-sm text-body-sm text-on-surface-variant" th:text="${p.moneda} + ' / noche'">COP / noche</span>
-              </p>
-              <h3 class="font-label-lg text-label-lg line-clamp-2" th:text="${p.titulo}">Título</h3>
-              <p class="font-body-sm text-body-sm text-on-surface-variant">
-                <span th:text="${p.tipoInmueble.nombre}">Cabaña</span> · hasta
-                <span th:text="${p.maxHuespedes}">4</span> huéspedes
-              </p>
-              <p class="mt-auto pt-space-sm border-t border-outline-variant/30 flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
-                <span class="material-symbols-outlined text-body-md" aria-hidden="true">location_on</span>
-                <span th:text="${p.municipio.nombre} + ', ' + ${p.municipio.departamento.nombre}">Bogotá, Bogotá D.C.</span>
-              </p>
-            </div>
-          </article>
+            <article class="h-full bg-surface-container-lowest rounded-lg border border-outline-variant/40 overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:shadow-md transition-shadow flex flex-col">
+              <div class="aspect-[4/3] bg-surface-container flex items-center justify-center overflow-hidden">
+                <img th:if="${p.urlPortada != null}" th:src="${p.urlPortada}" th:alt="${p.titulo}" loading="lazy" class="w-full h-full object-cover"/>
+                <span th:if="${p.urlPortada == null}" class="material-symbols-outlined text-outline" style="font-size:48px" aria-hidden="true">image</span>
+              </div>
+
+              <div class="p-space-md flex flex-col gap-space-xs flex-1">
+                <p class="font-headline-sm text-headline-sm">
+                  $ <span th:text="${#numbers.formatDecimal(p.precioPorNoche, 1, 'POINT', 0, 'COMMA')}">150.000</span>
+                  <span class="font-body-sm text-body-sm text-on-surface-variant" th:text="${p.moneda} + ' / noche'">COP / noche</span>
+                </p>
+
+                <h3 class="font-label-lg text-label-lg line-clamp-2" th:text="${p.titulo}">Título</h3>
+
+                <p class="font-body-sm text-body-sm text-on-surface-variant">
+                  <span th:text="${p.tipoInmueble.nombre}">Cabaña</span> · hasta
+                  <span th:text="${p.maxHuespedes}">4</span> huéspedes
+                </p>
+
+                <p class="mt-auto pt-space-sm border-t border-outline-variant/30 flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">location_on</span>
+                  <span th:text="${p.municipio.nombre} + ', ' + ${p.municipio.departamento.nombre}">Bogotá, Bogotá D.C.</span>
+                </p>
+              </div>
+            </article>
           </a>
         </div>
 
-        <!-- Paginación: conserva los filtros con ${qs} -->
+        <!-- Paginación -->
         <nav th:if="${resultados.totalPages > 1}" class="mt-space-xl flex items-center justify-center gap-space-sm" aria-label="Paginación">
           <a th:if="${resultados.hasPrevious()}" th:href="@{|/explorar?${qs}page=${resultados.number - 1}|}"
              class="px-space-md py-space-sm rounded-lg border border-outline-variant/60 font-label-md text-label-md hover:bg-surface-container-low">Anterior</a>
@@ -202,6 +223,7 @@
 </main>
 
 <footer th:replace="~{fragments/footer :: footer}"></footer>
+
 <!-- Datos del backend para el mapa -->
 <script th:inline="javascript">
     window.publicacionesMapa = /*[[${publicacionesMapa}]]*/ [];
