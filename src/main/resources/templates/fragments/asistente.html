@@ -2,50 +2,76 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- Chat del asistente de IA (FR-07). Se incluye con ~{fragments/asistente :: asistente(null)} o, en el detalle de
-     una publicación, con asistente(${publicacion.id}) para acotar las preguntas a ese inmueble. Lo maneja /js/asistente.js -->
+<!-- Asistente de IA (FR-07) como sheet lateral derecho. Se incluye con ~{fragments/asistente :: asistente(null)} o, en el
+     detalle de una publicación, con asistente(${publicacion.id}) para acotar las preguntas a ese inmueble.
+     Lo maneja /js/asistente.js; las respuestas llegan en Markdown y se sanean en el cliente (DOMPurify). -->
 <div th:fragment="asistente(publicacionId)" id="asistente"
      th:data-url="@{/api/asistente/mensajes}"
      th:data-publicacion-id="${publicacionId}"
      th:data-csrf-header="${_csrf.headerName}"
      th:data-csrf-token="${_csrf.token}">
 
+  <link rel="stylesheet" th:href="@{/css/asistente.css}"/>
+
   <button type="button" id="asistente-toggle" aria-expanded="false" aria-controls="asistente-panel"
-          class="fixed bottom-6 right-6 z-[1100] w-14 h-14 rounded-full bg-primary-container text-on-primary shadow-lg hover:bg-primary transition-colors flex items-center justify-center">
+          class="fixed bottom-6 right-6 z-[1100] h-14 pl-space-md pr-space-lg rounded-full bg-primary-container text-on-primary shadow-lg hover:bg-primary transition-colors flex items-center gap-space-sm">
     <span class="material-symbols-outlined" aria-hidden="true">smart_toy</span>
-    <span class="sr-only">Abrir el asistente de IA</span>
+    <span class="font-label-lg text-label-lg">Asistente</span>
   </button>
 
-  <section id="asistente-panel" aria-label="Asistente de IA" hidden
-           class="hidden fixed bottom-24 right-6 z-[1100] w-[22rem] max-w-[calc(100vw-3rem)] h-[32rem] max-h-[70vh] flex-col bg-surface-container-lowest border border-outline-variant/40 rounded-xl shadow-2xl overflow-hidden">
-    <header class="flex items-center justify-between gap-space-sm px-space-md py-space-sm bg-primary-container text-on-primary">
-      <div class="flex flex-col">
+  <!-- inert mientras está oculto: no recibe foco ni lo leen los lectores de pantalla -->
+  <aside id="asistente-panel" aria-label="Asistente de IA" inert
+         class="fixed inset-y-0 right-0 z-[1100] flex flex-col w-full sm:w-[min(28rem,100vw)] lg:w-[min(50vw,40rem)] translate-x-full transition-transform duration-300 ease-out bg-surface-container-lowest border-l border-outline-variant/40 shadow-2xl">
+
+    <header class="flex items-center gap-space-md px-space-lg py-space-md bg-primary-container text-on-primary">
+      <span class="w-10 h-10 rounded-full bg-on-primary/15 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined" aria-hidden="true">smart_toy</span>
+      </span>
+      <div class="flex-1 min-w-0">
         <h2 class="font-headline-sm text-headline-sm leading-tight">Asistente AI-BNB</h2>
-        <span id="asistente-contexto" class="font-body-sm text-body-sm text-on-primary-container">Pregúntame por los inmuebles publicados</span>
+        <p id="asistente-contexto" class="font-body-sm text-body-sm text-on-primary-container truncate">Pregúntame por los inmuebles publicados</p>
       </div>
-      <button type="button" id="asistente-cerrar" class="p-space-xs rounded-lg hover:bg-primary transition-colors">
-        <span class="material-symbols-outlined" aria-hidden="true">close</span>
-        <span class="sr-only">Cerrar el asistente</span>
+      <button type="button" id="asistente-nuevo" title="Nueva conversación"
+              class="p-space-sm rounded-lg hover:bg-primary transition-colors">
+        <span class="material-symbols-outlined" aria-hidden="true">add_comment</span>
+        <span class="sr-only">Nueva conversación</span>
+      </button>
+      <button type="button" id="asistente-cerrar" title="Ocultar"
+              class="p-space-sm rounded-lg hover:bg-primary transition-colors">
+        <span class="material-symbols-outlined" aria-hidden="true">keyboard_double_arrow_right</span>
+        <span class="sr-only">Ocultar el asistente</span>
       </button>
     </header>
 
     <div id="asistente-mensajes" role="log" aria-live="polite"
-         class="flex-1 overflow-y-auto p-space-md flex flex-col gap-space-sm bg-surface"></div>
+         class="flex-1 overflow-y-auto px-space-lg py-space-lg flex flex-col gap-space-md bg-surface"></div>
 
-    <form id="asistente-form" class="flex items-end gap-space-sm p-space-sm border-t border-outline-variant/40 bg-surface-container-lowest">
-      <label class="flex-1">
-        <span class="sr-only">Tu pregunta</span>
-        <textarea id="asistente-entrada" rows="1" maxlength="1000" placeholder="Escribe tu pregunta…"
-                  class="w-full resize-none px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container"></textarea>
-      </label>
-      <button type="submit" id="asistente-enviar"
-              class="shrink-0 w-10 h-10 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors flex items-center justify-center disabled:opacity-50">
-        <span class="material-symbols-outlined" aria-hidden="true">send</span>
-        <span class="sr-only">Enviar</span>
-      </button>
+    <div id="asistente-sugerencias" class="px-space-lg pb-space-md flex flex-wrap gap-space-sm bg-surface"></div>
+
+    <form id="asistente-form" class="px-space-lg py-space-md border-t border-outline-variant/40 bg-surface-container-lowest">
+      <div class="flex items-end gap-space-sm">
+        <label class="flex-1">
+          <span class="sr-only">Tu pregunta</span>
+          <textarea id="asistente-entrada" rows="1" maxlength="1000" placeholder="Escribe tu pregunta…"
+                    class="w-full resize-none px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container"></textarea>
+        </label>
+        <button type="submit" id="asistente-enviar"
+                class="shrink-0 w-11 h-11 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors flex items-center justify-center disabled:opacity-50">
+          <span class="material-symbols-outlined" aria-hidden="true">send</span>
+          <span class="sr-only">Enviar</span>
+        </button>
+      </div>
+      <div class="mt-space-xs flex items-center justify-between gap-space-md font-body-sm text-body-sm text-on-surface-variant">
+        <p>Enter envía · Shift+Enter nueva línea · Esc oculta el panel</p>
+        <p id="asistente-contador" class="shrink-0 tabular-nums" aria-hidden="true">0 / 1000</p>
+      </div>
+      <!-- aviso para lectores de pantalla: solo se anuncia al llegar cerca del límite o al alcanzarlo -->
+      <p id="asistente-limite" class="sr-only" role="status" aria-live="polite"></p>
     </form>
-  </section>
+  </aside>
 
+  <script th:src="@{/vendor/marked/marked.umd.js}" defer></script>
+  <script th:src="@{/vendor/dompurify/purify.min.js}" defer></script>
   <script th:src="@{/js/asistente.js}" defer></script>
 </div>
 

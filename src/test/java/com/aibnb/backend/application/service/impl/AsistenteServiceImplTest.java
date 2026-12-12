@@ -11,10 +11,12 @@ import com.aibnb.backend.application.ai.RespuestaIa;
 import com.aibnb.backend.application.ai.RolMensaje;
 import com.aibnb.backend.application.ai.SolicitudIa;
 import com.aibnb.backend.application.dto.asistente.ConsultaAsistenteDto;
+import com.aibnb.backend.application.dto.asistente.ContextoCatalogoDto;
 import com.aibnb.backend.application.dto.asistente.MensajeAsistenteDto;
 import com.aibnb.backend.application.dto.recomendacion.PreferenciasDto;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -23,6 +25,10 @@ class AsistenteServiceImplTest {
     private final ProveedorIa proveedor = mock(ProveedorIa.class);
     private final ContextoCatalogoBuilder contexto = mock(ContextoCatalogoBuilder.class);
     private final AsistenteServiceImpl service = new AsistenteServiceImpl(proveedor, contexto);
+
+    private static ContextoCatalogoDto catalogo(String texto) {
+        return new ContextoCatalogoDto(texto, Set.of());
+    }
 
     private static ConsultaAsistenteDto consulta(String mensaje) {
         return new ConsultaAsistenteDto(mensaje, List.of(), null, null);
@@ -36,7 +42,7 @@ class AsistenteServiceImplTest {
 
     @Test
     void enviaCatalogoEnLaInstruccionYElMensajeAlFinal() {
-        when(contexto.construir(null, null)).thenReturn("[ID 1] Cabaña");
+        when(contexto.construir(null, null)).thenReturn(catalogo("[ID 1] Cabaña"));
         when(proveedor.completar(any())).thenReturn(new RespuestaIa("Hola"));
 
         var respuesta = service.responder(new ConsultaAsistenteDto("  ¿Hay cabañas? ",
@@ -53,7 +59,7 @@ class AsistenteServiceImplTest {
 
     @Test
     void indicaCuandoNoHayInmueblesPublicados() {
-        when(contexto.construir(any(), any())).thenReturn("");
+        when(contexto.construir(any(), any())).thenReturn(catalogo(""));
         when(proveedor.completar(any())).thenReturn(new RespuestaIa("ok"));
 
         service.responder(consulta("hola"));
@@ -64,7 +70,7 @@ class AsistenteServiceImplTest {
     @Test
     void entregaAlContextoLaPublicacionYLasPreferencias() {
         var prefs = new PreferenciasDto(null, 4, null, null, null, null, null);
-        when(contexto.construir(7L, prefs)).thenReturn("x");
+        when(contexto.construir(7L, prefs)).thenReturn(catalogo("x"));
         when(proveedor.completar(any())).thenReturn(new RespuestaIa("ok"));
 
         service.responder(new ConsultaAsistenteDto("hola", List.of(), prefs, 7L));
@@ -74,7 +80,7 @@ class AsistenteServiceImplTest {
 
     @Test
     void conservaSoloLosUltimosDiezMensajesDelHistorial() {
-        when(contexto.construir(any(), any())).thenReturn("x");
+        when(contexto.construir(any(), any())).thenReturn(catalogo("x"));
         when(proveedor.completar(any())).thenReturn(new RespuestaIa("ok"));
         List<MensajeAsistenteDto> historial = new ArrayList<>();
         for (int i = 0; i < 14; i++) {
@@ -86,6 +92,20 @@ class AsistenteServiceImplTest {
         SolicitudIa enviada = solicitudEnviada();
         assertEquals(11, enviada.mensajes().size());
         assertEquals("m4", enviada.mensajes().get(0).contenido());
+    }
+
+    @Test
+    void recortaLasRespuestasLargasDelHistorialEnVezDeRechazarlas() {
+        when(contexto.construir(any(), any())).thenReturn(catalogo("x"));
+        when(proveedor.completar(any())).thenReturn(new RespuestaIa("ok"));
+        String respuestaLarga = "a".repeat(AsistenteServiceImpl.MAX_CARACTERES_HISTORIAL + 500);
+
+        service.responder(new ConsultaAsistenteDto("compara esas dos",
+                List.of(new MensajeAsistenteDto(RolMensaje.ASISTENTE, respuestaLarga)), null, null));
+
+        SolicitudIa enviada = solicitudEnviada();
+        assertEquals(AsistenteServiceImpl.MAX_CARACTERES_HISTORIAL + 1, enviada.mensajes().get(0).contenido().length());
+        assertEquals("compara esas dos", enviada.mensajes().get(1).contenido());
     }
 
     @Test
@@ -103,9 +123,22 @@ class AsistenteServiceImplTest {
 
     @Test
     void propagaLaFaltaDeApiKey() {
-        when(contexto.construir(any(), any())).thenReturn("x");
+        when(contexto.construir(any(), any())).thenReturn(catalogo("x"));
         when(proveedor.completar(any())).thenThrow(new ProveedorIaNoConfiguradoException("sin key"));
 
         assertThrows(ProveedorIaNoConfiguradoException.class, () -> service.responder(consulta("hola")));
+    }
+
+    @Test
+    void soloDejaMostrarImagenesDelCatalogoYEnlacesInternos() {
+        when(contexto.construir(any(), any())).thenReturn(
+                new ContextoCatalogoDto("x", Set.of("https://img.test/cabana.jpg")));
+        when(proveedor.completar(any())).thenReturn(new RespuestaIa(
+                "**Cabaña** ![foto](https://img.test/cabana.jpg) ![espía](https://evil.test/p.png?q=secreto) "
+                        + "[ver](/publicaciones/5) [malo](https://evil.test)"));
+
+        String respuesta = service.responder(consulta("hola")).respuesta();
+
+        assertEquals("**Cabaña** ![foto](https://img.test/cabana.jpg)  [ver](/publicaciones/5) malo", respuesta);
     }
 }

@@ -3,6 +3,8 @@
     "tailwindcss": "^3.4.17"
   },
   "dependencies": {
-    "leaflet": "^1.9.4"
+    "dompurify": "^3.5.1",
+    "leaflet": "^1.9.4",
+    "marked": "^18.4.1"
   }
 }

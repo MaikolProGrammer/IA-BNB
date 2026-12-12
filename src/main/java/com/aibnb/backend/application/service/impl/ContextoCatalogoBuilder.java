@@ -1,5 +1,6 @@
 package com.aibnb.backend.application.service.impl;
 
+import com.aibnb.backend.application.dto.asistente.ContextoCatalogoDto;
 import com.aibnb.backend.application.dto.publicacion.PublicacionFiltroDto;
 import com.aibnb.backend.application.dto.recomendacion.PreferenciasDto;
 import com.aibnb.backend.application.dto.recomendacion.RecomendacionDto;
@@ -11,6 +12,8 @@ import com.aibnb.backend.infrastructure.persistence.repository.PublicacionReposi
 import com.aibnb.backend.infrastructure.persistence.repository.PublicacionSpecifications;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
@@ -44,13 +47,19 @@ public class ContextoCatalogoBuilder {
     /**
      * @param publicacionId si se indica, el contexto es solo ese inmueble
      * @param preferencias  si no están vacías, el contexto va ordenado de mejor a peor coincidencia
-     * @return una línea por publicación
+     * @return una línea por publicación y las imágenes que el asistente puede mostrar
      */
     @Transactional(readOnly = true)
-    public String construir(Long publicacionId, PreferenciasDto preferencias) {
-        return seleccionar(publicacionId, preferencias).stream()
+    public ContextoCatalogoDto construir(Long publicacionId, PreferenciasDto preferencias) {
+        List<Publicacion> publicaciones = seleccionar(publicacionId, preferencias);
+        String texto = publicaciones.stream()
                 .map(contextoMapper::toLinea)
                 .collect(Collectors.joining("\n"));
+        Set<String> imagenes = publicaciones.stream()
+                .map(contextoMapper::urlImagen)
+                .flatMap(Optional::stream)
+                .collect(Collectors.toUnmodifiableSet());
+        return new ContextoCatalogoDto(texto, imagenes);
     }
 
     private List<Publicacion> seleccionar(Long publicacionId, PreferenciasDto preferencias) {

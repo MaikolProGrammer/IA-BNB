@@ -2,9 +2,11 @@ package com.aibnb.backend.application.service.impl;
 
 import com.aibnb.backend.application.ai.MensajeIa;
 import com.aibnb.backend.application.ai.ProveedorIa;
+import com.aibnb.backend.application.ai.RespuestaMarkdown;
 import com.aibnb.backend.application.ai.RolMensaje;
 import com.aibnb.backend.application.ai.SolicitudIa;
 import com.aibnb.backend.application.dto.asistente.ConsultaAsistenteDto;
+import com.aibnb.backend.application.dto.asistente.ContextoCatalogoDto;
 import com.aibnb.backend.application.dto.asistente.MensajeAsistenteDto;
 import com.aibnb.backend.application.dto.asistente.RespuestaAsistenteDto;
 import com.aibnb.backend.application.service.AsistenteService;
@@ -17,12 +19,19 @@ public class AsistenteServiceImpl implements AsistenteService {
 
     static final int MAX_CARACTERES_MENSAJE = 1000;
     static final int MAX_MENSAJES_HISTORIAL = 10;
+    /** Las respuestas previas del asistente (Markdown con fotos y tablas) son largas: se recortan, no se rechazan. */
+    static final int MAX_CARACTERES_HISTORIAL = 4000;
 
     static final String INSTRUCCION_BASE = """
             Eres el asistente de AI-BNB, una plataforma colombiana de arriendo de inmuebles. \
             Ayudas a los visitantes a encontrar y evaluar inmuebles.
             Reglas:
             - Responde siempre en español, de forma breve y clara.
+            - Da formato con Markdown: **negritas** para lo importante, listas con viñetas y, si comparas \
+            varios inmuebles, una tabla. Sin HTML.
+            - Para mostrar la foto de un inmueble usa ![título](URL) con EXACTAMENTE la URL que figura en \
+            «Imagen» de su línea del catálogo. No uses ninguna otra imagen ni URL.
+            - Para enlazar un inmueble usa [título](/publicaciones/ID) con su ID. No uses otros enlaces.
             - Usa únicamente la información del catálogo que aparece entre <catalogo> y </catalogo>. \
             Si la respuesta no está ahí, dilo con honestidad; no inventes datos, precios ni inmuebles.
             - Cuando recomiendes un inmueble menciona su título y su ID.
@@ -42,13 +51,14 @@ public class AsistenteServiceImpl implements AsistenteService {
     public RespuestaAsistenteDto responder(ConsultaAsistenteDto consulta) {
         List<MensajeIa> conversacion = validarYArmarConversacion(consulta);
 
-        String catalogo = contextoBuilder.construir(consulta.publicacionId(), consulta.preferencias());
+        ContextoCatalogoDto catalogo = contextoBuilder.construir(consulta.publicacionId(), consulta.preferencias());
         String instruccion = INSTRUCCION_BASE + "\n<catalogo>\n"
-                + (catalogo.isBlank() ? "(no hay inmuebles publicados)" : catalogo)
+                + (catalogo.texto().isBlank() ? "(no hay inmuebles publicados)" : catalogo.texto())
                 + "\n</catalogo>";
 
-        return new RespuestaAsistenteDto(
-                proveedorIa.completar(new SolicitudIa(instruccion, conversacion)).contenido());
+        String generado = proveedorIa.completar(new SolicitudIa(instruccion, conversacion)).contenido();
+        // el modelo solo puede mostrar imágenes del catálogo y enlazar a publicaciones propias
+        return new RespuestaAsistenteDto(RespuestaMarkdown.restringir(generado, catalogo.imagenes()));
     }
 
     private List<MensajeIa> validarYArmarConversacion(ConsultaAsistenteDto consulta) {
@@ -67,11 +77,19 @@ public class AsistenteServiceImpl implements AsistenteService {
             if (previo == null || previo.rol() == null) {
                 throw new IllegalArgumentException("El historial contiene un mensaje inválido.");
             }
-            validarTexto(previo.contenido());
-            conversacion.add(new MensajeIa(previo.rol(), previo.contenido().trim()));
+            if (previo.contenido() == null || previo.contenido().isBlank()) {
+                throw new IllegalArgumentException("El historial contiene un mensaje vacío.");
+            }
+            conversacion.add(new MensajeIa(previo.rol(), recortar(previo.contenido().trim())));
         }
         conversacion.add(new MensajeIa(RolMensaje.USUARIO, consulta.mensaje().trim()));
         return conversacion;
+    }
+
+    private static String recortar(String texto) {
+        return texto.length() <= MAX_CARACTERES_HISTORIAL
+                ? texto
+                : texto.substring(0, MAX_CARACTERES_HISTORIAL) + "…";
     }
 
     private static void validarTexto(String texto) {
