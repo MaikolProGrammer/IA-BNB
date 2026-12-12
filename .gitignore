@@ -34,3 +34,6 @@ build/
 
 # Dependencias de Tailwind
 node_modules/
+
+# Secretos locales (API keys)
+.env

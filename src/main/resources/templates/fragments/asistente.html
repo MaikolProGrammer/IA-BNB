@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Chat del asistente de IA (FR-07). Se incluye con ~{fragments/asistente :: asistente(null)} o, en el detalle de
+     una publicación, con asistente(${publicacion.id}) para acotar las preguntas a ese inmueble. Lo maneja /js/asistente.js -->
+<div th:fragment="asistente(publicacionId)" id="asistente"
+     th:data-url="@{/api/asistente/mensajes}"
+     th:data-publicacion-id="${publicacionId}"
+     th:data-csrf-header="${_csrf.headerName}"
+     th:data-csrf-token="${_csrf.token}">
+
+  <button type="button" id="asistente-toggle" aria-expanded="false" aria-controls="asistente-panel"
+          class="fixed bottom-6 right-6 z-[1100] w-14 h-14 rounded-full bg-primary-container text-on-primary shadow-lg hover:bg-primary transition-colors flex items-center justify-center">
+    <span class="material-symbols-outlined" aria-hidden="true">smart_toy</span>
+    <span class="sr-only">Abrir el asistente de IA</span>
+  </button>
+
+  <section id="asistente-panel" aria-label="Asistente de IA" hidden
+           class="hidden fixed bottom-24 right-6 z-[1100] w-[22rem] max-w-[calc(100vw-3rem)] h-[32rem] max-h-[70vh] flex-col bg-surface-container-lowest border border-outline-variant/40 rounded-xl shadow-2xl overflow-hidden">
+    <header class="flex items-center justify-between gap-space-sm px-space-md py-space-sm bg-primary-container text-on-primary">
+      <div class="flex flex-col">
+        <h2 class="font-headline-sm text-headline-sm leading-tight">Asistente AI-BNB</h2>
+        <span id="asistente-contexto" class="font-body-sm text-body-sm text-on-primary-container">Pregúntame por los inmuebles publicados</span>
+      </div>
+      <button type="button" id="asistente-cerrar" class="p-space-xs rounded-lg hover:bg-primary transition-colors">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        <span class="sr-only">Cerrar el asistente</span>
+      </button>
+    </header>
+
+    <div id="asistente-mensajes" role="log" aria-live="polite"
+         class="flex-1 overflow-y-auto p-space-md flex flex-col gap-space-sm bg-surface"></div>
+
+    <form id="asistente-form" class="flex items-end gap-space-sm p-space-sm border-t border-outline-variant/40 bg-surface-container-lowest">
+      <label class="flex-1">
+        <span class="sr-only">Tu pregunta</span>
+        <textarea id="asistente-entrada" rows="1" maxlength="1000" placeholder="Escribe tu pregunta…"
+                  class="w-full resize-none px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container"></textarea>
+      </label>
+      <button type="submit" id="asistente-enviar"
+              class="shrink-0 w-10 h-10 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors flex items-center justify-center disabled:opacity-50">
+        <span class="material-symbols-outlined" aria-hidden="true">send</span>
+        <span class="sr-only">Enviar</span>
+      </button>
+    </form>
+  </section>
+
+  <script th:src="@{/js/asistente.js}" defer></script>
+</div>
+
+</body>
+</html>

@@ -16,6 +16,8 @@
 <header th:replace="~{fragments/header :: header}"></header>
 
 <main class="w-full pt-20 min-h-screen">
+  <div th:replace="~{fragments/recomendaciones :: recomendaciones}"></div>
+
   <!-- Un solo formulario GET: barra superior + filtros laterales -->
   <form id="searchForm" th:action="@{/explorar}" method="get">
 
@@ -202,6 +204,7 @@
 </main>
 
 <footer th:replace="~{fragments/footer :: footer}"></footer>
+<div th:replace="~{fragments/asistente :: asistente(null)}"></div>
 <!-- Datos del backend para el mapa -->
 <script th:inline="javascript">
     window.publicacionesMapa = /*[[${publicacionesMapa}]]*/ [];

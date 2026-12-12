@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Recomendaciones por coincidencia (FR-05). Usa departamentos, tiposInmueble y comodidades del modelo de /explorar.
+     Va FUERA del formulario de filtros. Lo maneja /js/recomendaciones.js -->
+<section th:fragment="recomendaciones" id="recomendaciones" aria-label="Recomendaciones para ti"
+         th:data-url="@{/api/recomendaciones}"
+         th:data-detalle="@{/publicaciones/}"
+         th:data-csrf-header="${_csrf.headerName}"
+         th:data-csrf-token="${_csrf.token}"
+         class="max-w-7xl mx-auto px-space-lg pt-space-lg">
+  <details class="bg-surface-container-lowest rounded-lg border border-outline-variant/40">
+    <summary class="flex items-center gap-space-sm px-space-lg py-space-md cursor-pointer font-headline-sm text-headline-sm">
+      <span class="material-symbols-outlined text-primary-container" aria-hidden="true">auto_awesome</span>
+      Encuentra tu mejor coincidencia
+      <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">Cuéntanos qué buscas y los ordenamos por afinidad</span>
+    </summary>
+
+    <form id="recomendaciones-form" class="px-space-lg pb-space-lg flex flex-col gap-space-md" novalidate>
+      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-space-md">
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Presupuesto máximo por noche</span>
+          <input type="number" min="0" step="1000" name="presupuestoMax" placeholder="Ej. 200000"
+                 class="px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container"/>
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Huéspedes</span>
+          <input type="number" min="1" max="30" name="huespedes" placeholder="Ej. 4"
+                 class="px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container"/>
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Habitaciones</span>
+          <input type="number" min="1" max="20" name="habitaciones" placeholder="Ej. 2"
+                 class="px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container"/>
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Departamento</span>
+          <select name="departamentoId"
+                  class="px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container">
+            <option value="">Cualquiera</option>
+            <option th:each="d : ${departamentos}" th:value="${d.id}" th:text="${d.nombre}">Cundinamarca</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Tipo de inmueble</span>
+          <select name="tipoInmuebleId"
+                  class="px-space-md py-space-sm rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary-container">
+            <option value="">Cualquiera</option>
+            <option th:each="t : ${tiposInmueble}" th:value="${t.id}" th:text="${t.nombre}">Cabaña</option>
+          </select>
+        </label>
+      </div>
+
+      <fieldset class="flex flex-wrap gap-x-space-lg gap-y-space-sm">
+        <legend class="font-label-md text-label-md text-on-surface-variant mb-space-sm">Comodidades deseadas</legend>
+        <label th:each="c : ${comodidades}" class="flex items-center gap-space-sm cursor-pointer">
+          <input type="checkbox" name="comodidadIds" th:value="${c.id}" class="w-[18px] h-[18px] rounded accent-primary-container"/>
+          <span class="font-body-md text-body-md" th:text="${c.nombre}">Wifi</span>
+        </label>
+      </fieldset>
+
+      <div class="flex flex-wrap items-center gap-space-sm">
+        <button type="submit"
+                class="px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors">
+          Ver coincidencias
+        </button>
+        <button type="reset" id="recomendaciones-limpiar"
+                class="px-space-lg py-space-sm rounded-lg border border-outline-variant/60 font-label-lg text-label-lg hover:bg-surface-container-low transition-colors">
+          Limpiar
+        </button>
+        <p id="recomendaciones-estado" role="status" aria-live="polite" class="font-body-md text-body-md text-on-surface-variant"></p>
+      </div>
+
+      <ol id="recomendaciones-resultados" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md"></ol>
+    </form>
+  </details>
+  <script th:src="@{/js/recomendaciones.js}" defer></script>
+</section>
+
+</body>
+</html>
