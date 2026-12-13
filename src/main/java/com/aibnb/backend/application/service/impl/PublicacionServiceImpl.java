@@ -132,34 +132,40 @@ public class PublicacionServiceImpl implements PublicacionService {
     @Transactional(readOnly = true)
     public Page<PublicacionResumenDto> buscar(PublicacionFiltroDto filtro, Pageable pageable) {
         PublicacionFiltroDto criterios = filtro != null ? filtro
-            : new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null, null, null, null);
+                : new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null, null, null, null);
         var spec = PublicacionSpecifications.conFiltro(criterios);
 
-        // Sin ubicación: todos los filtros y la paginación se resuelven en la base de datos.
+        // Sin ubicación del usuario: todos los filtros y la paginación se resuelven en la base de datos.
         if (!criterios.tieneUbicacion()) {
             return publicacionRepository.findAll(spec, pageable).map(publicacionMapper::toResumenDto);
         }
 
-        // Con ubicación: la bounding box ya trajo pocos candidatos; aquí se afina con Haversine,
-        // se descartan los que quedan fuera del radio y se ordena por cercanía.
-        List<PublicacionResumenDto> cercanos = new ArrayList<>();
+        // Con ubicación (NR-04): se calcula la distancia en km a cada inmueble con Haversine.
+        // Si además hay radio, la bounding box de la spec ya trajo pocos candidatos y aquí se descartan
+        // los que quedan fuera del radio. Se ordena por cercanía; los inmuebles sin coordenadas
+        // (solo posible sin radio) van al final, sin distancia.
+        List<PublicacionResumenDto> resultados = new ArrayList<>();
         for (Publicacion p : publicacionRepository.findAll(spec)) {
             Inmueble i = p.getInmueble();
             Double km = DistanciaGeografica.kilometros(
-                BigDecimal.valueOf(criterios.lat()), BigDecimal.valueOf(criterios.lng()),
-                i.getLatitud(), i.getLongitud());
-            if (km != null && km <= criterios.radioKm()) {
-            cercanos.add(publicacionMapper.toResumenDto(p).conDistancia(Math.round(km * 10) / 10.0));
+                    BigDecimal.valueOf(criterios.lat()), BigDecimal.valueOf(criterios.lng()),
+                    i.getLatitud(), i.getLongitud());
+            if (criterios.tieneRadio() && (km == null || km > criterios.radioKm())) {
+                continue;
             }
+            PublicacionResumenDto resumen = publicacionMapper.toResumenDto(p);
+            resultados.add(km == null ? resumen : resumen.conDistancia(Math.round(km * 10) / 10.0));
         }
-        cercanos.sort(Comparator.comparing(PublicacionResumenDto::distanciaKm));
-        return paginarListaEnMemoria(cercanos, pageable);
+        resultados.sort(Comparator.comparing(PublicacionResumenDto::distanciaKm,
+                Comparator.nullsLast(Comparator.naturalOrder())));
+        return paginarListaEnMemoria(resultados, pageable);
     }
+
     @Override
     @Transactional(readOnly = true)
     public List<PublicacionMapaDto> buscarParaMapa(PublicacionFiltroDto filtro) {
         PublicacionFiltroDto criterios = filtro != null ? filtro
-                : new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null);
+                : new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null, null, null, null);
 
         return publicacionRepository
                 .findAll(PublicacionSpecifications.conFiltro(criterios))

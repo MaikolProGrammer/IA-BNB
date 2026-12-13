@@ -36,7 +36,7 @@ class RecomendacionServiceImplTest {
     void mapperDevuelveResumenConElId() {
         when(mapper.toResumenDto(any(Publicacion.class))).thenAnswer(inv -> {
             Publicacion p = inv.getArgument(0);
-            return new PublicacionResumenDto(p.getId(), p.getTitulo(), p.getPrecioPorNoche(), "COP", null, null, 0, null);
+            return new PublicacionResumenDto(p.getId(), p.getTitulo(), p.getPrecioPorNoche(), "COP", null, null, 0, null, null);
         });
     }
 

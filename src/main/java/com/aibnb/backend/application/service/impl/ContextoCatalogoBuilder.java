@@ -30,7 +30,7 @@ public class ContextoCatalogoBuilder {
 
     static final int MAX_PUBLICACIONES = 20;
     private static final PublicacionFiltroDto SIN_FILTRO =
-            new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null);
+            new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null, null, null, null);
 
     private final PublicacionRepository publicacionRepository;
     private final RecomendacionService recomendacionService;
