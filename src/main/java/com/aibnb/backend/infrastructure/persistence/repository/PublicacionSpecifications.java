@@ -59,7 +59,7 @@ public final class PublicacionSpecifications {
             if (filtro.habitaciones() != null) {
                 condiciones.add(cb.greaterThanOrEqualTo(inmueble.get("habitaciones"), filtro.habitaciones()));
             }
-            if (filtro.tieneUbicacion()) {
+            if (filtro.tieneRadio()) {
                 // Filtro grueso (rectángulo) en SQL; la distancia exacta se afina en el servicio con Haversine.
                 double deltaLat = filtro.radioKm() / 111.32;
                 double deltaLng = filtro.radioKm()

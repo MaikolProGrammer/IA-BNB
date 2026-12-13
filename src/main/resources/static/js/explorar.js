@@ -24,7 +24,7 @@
       navigator.geolocation.getCurrentPosition(function (pos) {
         document.getElementById('lat').value = pos.coords.latitude.toFixed(6);
         document.getElementById('lng').value = pos.coords.longitude.toFixed(6);
-        estado.textContent = 'Ubicación lista. Elige un radio y aplica los filtros.';
+        estado.textContent = 'Ubicación lista. Aplica los filtros para ver la distancia (el radio es opcional).';
       }, function () {
         estado.textContent = 'No pudimos obtener tu ubicación.';
       });

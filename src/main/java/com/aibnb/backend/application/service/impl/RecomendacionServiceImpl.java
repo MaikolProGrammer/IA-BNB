@@ -26,7 +26,7 @@ public class RecomendacionServiceImpl implements RecomendacionService {
     static final int UMBRAL_COINCIDENCIA = 70;
     private static final int MAX_CERCANAS = 3;
     private static final PublicacionFiltroDto SIN_FILTRO =
-            new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null);
+            new PublicacionFiltroDto(null, null, null, null, null, null, null, null, null, null, null, null);
 
     private final PublicacionRepository publicacionRepository;
     private final PublicacionMapper publicacionMapper;
