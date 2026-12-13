@@ -40,9 +40,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class DatabaseSeeder implements CommandLineRunner {
 
     private static final String IMG_RICAURTE =
-            "https://idtidfeeqduoxfminjbq.supabase.co/storage/v1/object/public/images/05cd0f0e-2ea3-4c8c-8b04-4b298e83fd20_web.webp";
+            "https://idtidfeeqduoxfminjbq.supabase.co/storage/v1/object/public/images/f9824fbb-c9ae-4f7a-984b-7f189fce5afa_web.webp";
     private static final String IMG_LAGUNA_TOTA =
-            "https://idtidfeeqduoxfminjbq.supabase.co/storage/v1/object/public/images/91041f22-5979-4e7d-8e87-1892dd28709e_web.webp";
+            "https://idtidfeeqduoxfminjbq.supabase.co/storage/v1/object/public/images/232ef294-78db-4590-99fb-a0ae000511d9_web.webp";
     private static final String IMG_GARAGOA =
             "https://ovalens.app/assets/sample/sample-2.jpg";
 
