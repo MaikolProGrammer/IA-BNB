@@ -88,7 +88,8 @@ public class PublicacionMapper {
                                 tipoInmuebleDto,
                                 municipioDto,
                                 publicacion.getInmueble().getMaxHuespedes(),
-                                urlPortada);
+                                urlPortada,
+                                null);
         }
 
         public PublicacionMapaDto toMapaDto(Publicacion publicacion) {

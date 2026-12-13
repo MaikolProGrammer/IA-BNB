@@ -8,6 +8,7 @@ import com.aibnb.backend.infrastructure.persistence.entity.Publicacion;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Subquery;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.jpa.domain.Specification;
@@ -57,6 +58,16 @@ public final class PublicacionSpecifications {
             }
             if (filtro.habitaciones() != null) {
                 condiciones.add(cb.greaterThanOrEqualTo(inmueble.get("habitaciones"), filtro.habitaciones()));
+            }
+            if (filtro.tieneUbicacion()) {
+                // Filtro grueso (rectángulo) en SQL; la distancia exacta se afina en el servicio con Haversine.
+                double deltaLat = filtro.radioKm() / 111.32;
+                double deltaLng = filtro.radioKm()
+                        / (111.32 * Math.max(Math.cos(Math.toRadians(filtro.lat())), 0.01));
+                condiciones.add(cb.between(inmueble.<BigDecimal>get("latitud"),
+                        BigDecimal.valueOf(filtro.lat() - deltaLat), BigDecimal.valueOf(filtro.lat() + deltaLat)));
+                condiciones.add(cb.between(inmueble.<BigDecimal>get("longitud"),
+                        BigDecimal.valueOf(filtro.lng() - deltaLng), BigDecimal.valueOf(filtro.lng() + deltaLng)));
             }
             if (filtro.comodidadIds() != null) {
                 // El inmueble debe tener TODAS las comodidades pedidas.

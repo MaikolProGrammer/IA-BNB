@@ -13,5 +13,12 @@ public record PublicacionResumenDto(
         CatalogoDto tipoInmueble,
         MunicipioDto municipio,
         int maxHuespedes,
-        String urlPortada) {
+        String urlPortada,
+        Double distanciaKm) {
+
+    /** Copia del resumen con la distancia (km) al punto de búsqueda. */
+    public PublicacionResumenDto conDistancia(Double km) {
+        return new PublicacionResumenDto(id, titulo, precioPorNoche, moneda, tipoInmueble,
+                municipio, maxHuespedes, urlPortada, km);
+    }
 }
